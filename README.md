@@ -34,13 +34,25 @@ There is no build step. Edit the files in `public/` and restart the server.
 ## The match server
 
 - Players who enter the same code are put in one room over a WebSocket at `/ws`.
-- Nothing is saved: no accounts, no database. A room disappears when its players leave.
+- Matches are not saved. A room disappears when its players leave.
 - A player who loses signal has 20 seconds to get the same seat back.
 - It limits message size, message rate, connections per address and number of rooms, and only accepts connections from its own page.
 - `/health` returns the number of rooms and players.
 - Rooms live in memory, so run **one** copy. Restarting it ends matches in progress.
 
 Settings: `PORT` (default 8080) and `PUBLIC_URL` (used in the preview when the link is shared).
+
+## Admin: dashboard and content
+
+Open `/admin`. The first time, the server log shows a one-time setup code (Docker Manager, project `bultang`, logs); enter it and choose a password.
+
+- **Dashboard**: games, visitors, length of games and visits, and who comes back. Days are Jakarta days.
+- **Content**: announcement, rules, sponsor, places, music, opponents and the competition. Changes are drafts until you publish. Earlier versions can be brought back.
+- **Forgot the password**: set `ADMIN_RESET=1`, update the project, use the new code from the log, then set it back to `0`.
+- **Privacy**: each browser gets a random number. No names or IP addresses are stored. Details are deleted after 400 days. Browsers that ask not to be tracked are not counted.
+- Everything is in one SQLite file in the `data` volume, with a daily copy kept for 7 days in the same volume.
+
+What the CMS may change is defined in `public/content.js`; the server checks everything against it.
 
 ## Deploy to the VPS
 

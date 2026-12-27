@@ -4,7 +4,9 @@ import { Rig, weld, cyclist } from './rig.js';
 import { LOOK } from './foes.js';
 import { COURT, WIND_PUSH, fly, meet, playerShot, LEVEL, FOES, TOUR, tune, rtMisses, rtShot, trickShot, trickMeet, mirror, turn, rebuild, newWind } from './logic.js';
 import { audience } from './crowd.js';
-import { PLACES } from './places.js';
+import { PLACES, SPONSOR } from './places.js';
+import { tidy, apply } from './content.js';
+import { stats } from './stats.js';
 import { play, wake, mute, rest, music, SONGS } from './sound.js';
 import { Link, reachable, clean, own } from './online.js';
 
@@ -13,6 +15,10 @@ const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const BORN = { raka: 'Raka', sari: 'Sari' }, NAME = { ...BORN }, REACH = { x: .62, z: .42 };
 const store = { get(k) { try { return localStorage.getItem('bultang-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('bultang-' + k, v); } catch { /* private mode */ } } };
 
+// Content set in the CMS. Without a server (or if it is slow) the built-in version is used.
+const CMS = await (async () => { if (!own) return tidy(); try { const r = await fetch(new URLSearchParams(location.search).has('draft') ? 'admin/api/draft' : 'content.json', { signal: AbortSignal.timeout(3500) }); return tidy(r.ok ? await r.json() : null); } catch { return tidy(); } })();
+apply(CMS, PLACES, SPONSOR); const OPEN = Object.keys(PLACES).filter(k => !PLACES[k].hide), RIVALS = Object.keys(FOES).filter(k => !FOES[k].hide);
+for (const k in SONGS) if (!CMS.songs[k]) delete SONGS[k];
 for (const k in NAME) NAME[k] = store.get('name-' + k) || BORN[k];
 let level = LEVEL[store.get('level')] ? store.get('level') : 'santai', LV = LEVEL[level], mode = 'quick', fk = 'rt', FN = 'Pak RT', link = null;
 
@@ -51,7 +57,7 @@ let rt = rigs.rt;
 for (const k in rigs) scene.add(rigs[k].g);
 for (const k in FOES) rigs[k].g.scale.setScalar(k === 'ningsih' || k === 'jamu' || LOOK[k]?.fem ? 1.03 : 1.08);
 function setFoe(k, friend, s = level) { fk = friend ? 'friend' : k; rt = rigs[friend ? friend.av + '2' : k]; FN = friend ? friend.name : FOES[k].short; LV = friend ? { ...LEVEL.sedang, speed: 4.4 } : tune(s, k); }
-let spot = PLACES[store.get('place')] ? store.get('place') : 'gang'; dress('gang'); // spot: the player's own choice; the competition picks its own
+let spot = OPEN.includes(store.get('place')) ? store.get('place') : 'gang'; dress('gang'); // spot: the player's own choice; the competition picks its own
 
 const stands = new T.Group(); for (const [x, c] of [[-.7, C.blue], [.7, C.yellow]]) { mesh(new T.CylinderGeometry(.55, .6, .14, 40), C.white, [x, .07, 2.6], stands); mesh(new T.CylinderGeometry(.56, .56, .03, 40), c, [x, .13, 2.6], stands); } weld(stands);
 const podium = new T.Group(); mesh(new T.CylinderGeometry(.68, .76, .5, 48), C.white, [0, .25, 2.6], podium); mesh(new T.CylinderGeometry(.69, .69, .06, 48), C.yellow, [0, .49, 2.6], podium); weld(podium);
@@ -100,7 +106,7 @@ function show(name) {
   if (name === 'pick') { put(rigs.raka, -.7, .14, 2.6, .12, 'proud'); put(rigs.sari, .7, .14, 2.6, -.12, 'proud'); choose(who); }
   if (name === 'over') { const w = S.score[0] > S.score[1], a = rigs[who], b = rigs[who === 'sari' ? 'raka' : 'sari']; if (w) { put(a, 0, .52, 2.6, -.05, 'champ'); put(b, -1.12, 0, 1, .3, 'cheer'); put(rt, 1.14, 0, 1, -.3, 'proud'); } else { put(rt, 0, .52, 2.6, .05, 'champ'); put(a, -1.12, 0, 1, .3, 'sad'); put(b, 1.14, 0, 1, -.3, 'sad'); } }
   tr = null; close = 0; stars.visible = shock.visible = false; document.body.classList.remove('fx'); moon[0].scale.setScalar(1); if (name !== 'play') music.play(false);
-  camX = 0; const f = { title: 'go', pick: 'use', how: 'howok', over: 'again', foes: 'f-' + (FOES[fk] ? fk : 'rt'), cup: 'cupgo', tour: 't-' + tourAt() }[name]; if (f && canFocus) $(f).focus({ preventScroll: true });
+  camX = 0; const f = { title: 'go', pick: 'use', how: 'howok', over: 'again', foes: 'f-' + (RIVALS.includes(fk) ? fk : 'rt'), cup: 'cupgo', tour: 't-' + tourAt() }[name]; if (f && canFocus) $(f).focus({ preventScroll: true });
 }
 let canFocus = false;
 function choose(k) { who = k; store.set('who', k); for (const n of ['raka', 'sari']) { $('p-' + n).setAttribute('aria-pressed', n === k); rigs[n].stand(n === k ? 'cheer' : 'proud'); } if (document.activeElement !== $('name')) $('name').value = NAME[k]; names(); }
@@ -137,7 +143,8 @@ let f = null, ft = 0, mine = null, his = null, shot = null, coach = 0, kid = nul
 const learned = () => coach >= 3;
 
 function start(keep) {
-  if (!keep) { Object.assign(S, { score: [0, 0], server: 0, best: 0, points: 0, sinceKid: 0, gaya: 0, tricks: 0, to: 7 }); if (mode === 'cup') { const [k, , , to, at, s] = TOUR[cupRun.t].rounds[cupRun.r]; setFoe(k, null, Math.max(0, s - Math.min(cupRun.fails || 0, 4) * .07)); S.to = to; dress(at); } else if (mode === 'quick') { setFoe(FOES[fk] ? fk : 'rt'); dress(spot); } }
+  if (!keep) { Object.assign(S, { score: [0, 0], server: 0, best: 0, points: 0, sinceKid: 0, gaya: 0, tricks: 0, to: CMS.points }); if (mode === 'cup') { const [k, , , to, at, s] = TOUR[cupRun.t].rounds[cupRun.r]; setFoe(k, null, Math.max(0, s - Math.min(cupRun.fails || 0, 4) * .07)); S.to = to; dress(at); } else if (mode === 'quick') { setFoe(FOES[fk] ? fk : 'rt'); dress(spot); } }
+  stats.start({ mode, place: here, foe: mode === 'net' ? undefined : fk, level: mode === 'quick' ? level : undefined, tier: mode === 'cup' ? cupRun.t : undefined, final: mode === 'cup' && cupRun.r === TOUR[cupRun.t].rounds.length - 1, who, guest: mode === 'net' && !link?.host });
   coach = mode === 'net' || store.get('knows') === '1' ? 3 : 0; kid = null; verdict = null; show('play'); $('n-me').textContent = NAME[who]; $('n-rt').textContent = FN; paint();
   Object.assign(me, { x: 0, z: 3.2, sw: null }); Object.assign(foe, { x: 0, z: -3.2, sw: null });
   rigs[who].g.visible = rt.g.visible = true; if (mode !== 'net') ready(); else S.phase = 'idle';
@@ -230,6 +237,7 @@ function point(w, text) {
   rigs[who].stand(w ? 'sad' : 'cheer'); rt.stand(w ? 'cheer' : 'sad'); mine = his = shot = null; if (S.score[w] === S.to - 1 && S.score[1 - w] < S.to) after = 'Match point!';
 }
 function finish() {
+  stats.end({ result: S.score[0] > S.score[1] ? 'win' : 'lose', me: S.score[0], opp: S.score[1], rally: S.best, tricks: S.tricks });
   const w = S.score[0] > S.score[1], lines = (a, b) => $('head').replaceChildren(a, document.createElement('br'), b); show('over'); let info = mode === 'net' ? 'Main bareng teman' : `${PLACES[here].name}, level ${level}`, next = mode === 'net' ? 'Tanding ulang' : 'Main lagi';
   w ? lines('Juara', 'Gang!') : S.score[1] - S.score[0] <= 3 ? lines('Kalah', 'tipis!') : lines(FN, 'menang!');
   if (mode === 'cup') {
@@ -250,7 +258,7 @@ let again0 = false, again1 = false;
 function nextRally() { const w = S.points ? newWind() : 0; link.send({ t: 'rdy', sc: S.score, sv: S.server, w, pl: here }); ready(w); }
 function meetFriend(p) { mode = 'net'; setFoe(null, p); $('live').textContent = p.name + ' masuk'; if (link.host) { dress(spot); start(); nextRally(); } else linkSay(`Ketemu ${p.name}! Siap-siap…`); }
 function rematch() { if (again0 && again1 && link?.host) { start(); nextRally(); } }
-function friendGone(had) { link = null; if (mode !== 'net') return; if (screen === 'link' || had) { paused = false; $('menu').hidden = true; linkScreen(); linkSay(had ? 'Temanmu keluar dari permainan.' : 'Sambungan terputus. Coba lagi.'); } }
+function friendGone(had) { quitMatch(); link = null; if (mode !== 'net') return; if (screen === 'link' || had) { paused = false; $('menu').hidden = true; linkScreen(); linkSay(had ? 'Temanmu keluar dari permainan.' : 'Sambungan terputus. Coba lagi.'); } }
 function hang() { if (!link) return; const l = link; link = null; l.send({ t: 'bye' }); setTimeout(() => l.leave(), 250); }
 const whole = (v, n) => Math.max(0, Math.min(n, Math.round(Number(v)) || 0));
 function hear() { while (link && link.queue.length && take(link.queue[0])) link?.queue.shift(); }
@@ -258,8 +266,8 @@ function take(e) { // true when dealt with, false to try again next frame
   const mineOut = S.phase === 'rally' && f && f.by === 0, serveIn = S.phase === 'ready' && S.server === 1, side = b => { foe.x = clamp(-Number(b?.[0]) || 0, -2.6, 2.6); foe.z = clamp(-Number(b?.[1]) || -3, -5.4, -.75); };
   if (e.t === 'bye') { link.lost(); return true; }
   if (e.t === 'again') { again1 = true; if (screen === 'over' && !again0) $('r-best').textContent = `${FN} ngajak tanding ulang`; rematch(); return true; }
-  if (e.t === 'rdy' && !link.host) { if (Object.hasOwn(PLACES, e.pl)) dress(e.pl); if (screen !== 'play') start(); S.score = [whole(e.sc?.[1], 7), whole(e.sc?.[0], 7)]; S.points = S.score[0] + S.score[1]; S.server = e.sv === 1 ? 0 : 1; ready(-clamp(Number(e.w) || 0, -1.2, 1.2) || 0); return true; }
-  if (e.t === 'over' && !link.host) { S.score = [whole(e.sc?.[1], 7), whole(e.sc?.[0], 7)]; finish(); return true; }
+  if (e.t === 'rdy' && !link.host) { if (Object.hasOwn(PLACES, e.pl)) dress(e.pl); if (screen !== 'play') start(); S.score = [whole(e.sc?.[1], 21), whole(e.sc?.[0], 21)]; S.points = S.score[0] + S.score[1]; S.server = e.sv === 1 ? 0 : 1; ready(-clamp(Number(e.w) || 0, -1.2, 1.2) || 0); return true; }
+  if (e.t === 'over' && !link.host) { S.score = [whole(e.sc?.[1], 21), whole(e.sc?.[0], 21)]; finish(); return true; }
   if (screen !== 'play') return true;
   if (e.t === 'kid') { kidIn(e.k === 'bike' ? 'bike' : 'tot', e.sg === 1 ? -1 : 1, Number(e.s) || 1); return true; }
   if (S.phase === 'trick') return false;
@@ -271,7 +279,7 @@ function take(e) { // true when dealt with, false to try again next frame
 }
 
 /* ---------- kids on the court ---------- */
-function maybeKid() { if (mode === 'net' && !link?.host) return; if (!kid && S.points >= (learned() ? 1 : 2) && (S.sinceKid >= 2 || !maybeKid.seen)) { const k = S.nextKid, sg = mode === 'net' && Math.random() < .5 ? -1 : 1, s = 1 + Math.random() * 1e6 | 0; S.nextKid = k === 'bike' ? 'tot' : 'bike'; S.sinceKid = 0; maybeKid.seen = true; if (mode === 'net') link.send({ t: 'kid', k, sg, s }); kidIn(k, sg, s); } }
+function maybeKid() { if (!CMS.kids || mode === 'net' && !link?.host) return; if (!kid && S.points >= (learned() ? 1 : 2) && (S.sinceKid >= 2 || !maybeKid.seen)) { const k = S.nextKid, sg = mode === 'net' && Math.random() < .5 ? -1 : 1, s = 1 + Math.random() * 1e6 | 0; S.nextKid = k === 'bike' ? 'tot' : 'bike'; S.sinceKid = 0; maybeKid.seen = true; if (mode === 'net') link.send({ t: 'kid', k, sg, s }); kidIn(k, sg, s); } }
 function kidIn(kind, sg, seed) { let a = seed >>> 0; const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; const b = kind === 'bike'; kid = { kind, sg, rnd, t: -1.2, x: -4.7, z: 2.05, ph: 'go', pt: 0, next: 1 + rnd() }; b ? play.bell() : play.giggle(); $('banner').textContent = b ? 'Sepeda lewat!' : 'Awas bocil!'; $('banner').classList.add('show'); setTimeout(() => $('banner').classList.remove('show'), 2300); tip(b ? 'Lob tinggi lewat sepedanya' : 'Lob tinggi, jangan kena bocil', 2.6); $('live').textContent = $('banner').textContent; }
 const place = (o, k, s) => { o.position.set(k.x * k.sg, 0, k.z * k.sg); o.scale.setScalar(s * (k.sg > 0 ? 1 : clamp((3.4 - Math.abs(k.x)) / .5, .01, 1))); }; // on the far side they pop out of a doorway
 function kidStep(dt) {
@@ -309,16 +317,16 @@ addEventListener('keydown', e => {
   if (k && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); wake(); swipe(k, s); }
 });
 addEventListener('keyup', e => { delete held[e.key]; });
-let menuUp = false;
+let menuUp = false; const quitMatch = () => stats.end({ result: 'quit', me: S.score[0], opp: S.score[1], rally: S.best, tricks: S.tricks });
 function pause(v) { if (screen !== 'play') return; menuUp = v; paused = v && mode !== 'net'; $('menu').hidden = !v; $('restart').hidden = mode !== 'quick'; $('m-title').textContent = mode === 'net' ? 'Menu' : 'Istirahat'; if (mode !== 'net') rest(v); if (v) $('resume').focus(); else document.activeElement?.blur(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'net') pause(true); });
 const on = (id, fn) => $(id).addEventListener('click', () => { canFocus = true; wake(); play.tap(); fn(); });
-const home = () => { hang(); mode = 'quick'; setFoe(FOES[fk] ? fk : 'rt'); show('title'); };
+const home = () => { quitMatch(); hang(); mode = 'quick'; setFoe(FOES[fk] ? fk : 'rt'); show('title'); };
 const pickFor = m => { mode = m; $('lvl').hidden = m !== 'quick'; $('spots').hidden = m === 'cup'; $('use').textContent = m === 'quick' ? 'Pilih lawan' : m === 'cup' ? 'Lihat kejuaraan' : 'Lanjut'; show('pick'); };
 on('go', () => pickFor('quick')); on('cupin', () => cupRun || top ? (mode = 'cup', tourScreen()) : pickFor('cup')); on('netin', () => pickFor('net')); on('how', () => show('how')); on('howok', () => show('title')); on('p-raka', () => choose('raka')); on('p-sari', () => choose('sari')); on('back', home);
 on('foeback', () => show('pick')); on('cupback', () => tourScreen()); on('tourback', home); on('cupgo', () => { document.activeElement?.blur(); start(); }); on('cupnew', () => { cupRun = { t: cupRun.t, r: 0, lives: 2, fails: 0 }; cupScreen(); });
-$('foelist').replaceChildren(...Object.entries(FOES).map(([k, o]) => { const b = document.createElement('button'), im = new Image(), s = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'); b.id = 'f-' + k; b.style.background = o.bg; im.src = `foe-${k}.webp`; im.alt = ''; im.loading = 'lazy'; n.textContent = o.name; i.setAttribute('aria-label', `Kekuatan ${o.stars} dari 5`); for (let q = 0; q < 5; q++) { const u = document.createElement('u'); if (q < o.stars) u.className = 'on'; i.append(u); } s.append(n, o.line, i); b.append(im, s); return b; }));
-for (const k in FOES) on('f-' + k, () => { document.activeElement?.blur(); fk = k; start(); });
+$('foelist').replaceChildren(...RIVALS.map(k => { const o = FOES[k]; const b = document.createElement('button'), im = new Image(), s = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'); b.id = 'f-' + k; b.style.background = o.bg; im.src = `foe-${k}.webp`; im.alt = ''; im.loading = 'lazy'; n.textContent = o.name; i.setAttribute('aria-label', `Kekuatan ${o.stars} dari 5`); for (let q = 0; q < 5; q++) { const u = document.createElement('u'); if (q < o.stars) u.className = 'on'; i.append(u); } s.append(n, o.line, i); b.append(im, s); return b; }));
+for (const k of RIVALS) on('f-' + k, () => { document.activeElement?.blur(); fk = k; start(); });
 
 /* ---------- match code ---------- */
 const linkSay = t => { $('lk-msg').textContent = t; }, linkState = s => { $('link').dataset.state = s; };
@@ -331,8 +339,8 @@ on('jn', async () => { const c = clean($('code').value); if (c.length < 4) { lin
 on('cp', () => { navigator.clipboard?.writeText($('codebig').textContent).then(() => linkSay('Kode tersalin.'), () => linkSay('Salin manual ya: ' + $('codebig').textContent)); });
 on('lkback', () => { hang(); show('pick'); }); $('code').addEventListener('input', e => { e.target.value = clean(e.target.value); }); $('code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.target.blur(); $('jn').click(); } });
 for (const k in LEVEL) on('l-' + k, () => setLevel(k));
-function setSpot(k) { spot = k; store.set('place', k); dress(k); for (const n in PLACES) $('s-' + n).setAttribute('aria-pressed', n === k); }
-$('spots').firstElementChild.replaceChildren(...Object.entries(PLACES).map(([k, p]) => { const b = document.createElement('button'); b.id = 's-' + k; b.textContent = p.name; b.setAttribute('aria-pressed', k === spot); return b; })); for (const k in PLACES) on('s-' + k, () => setSpot(k));
+function setSpot(k) { spot = k; store.set('place', k); dress(k); for (const n of OPEN) $('s-' + n).setAttribute('aria-pressed', n === k); }
+$('spots').firstElementChild.replaceChildren(...OPEN.map(k => { const p = PLACES[k]; const b = document.createElement('button'); b.id = 's-' + k; b.textContent = p.name; b.setAttribute('aria-pressed', k === spot); return b; })); for (const k of OPEN) on('s-' + k, () => setSpot(k));
 $('name').addEventListener('input', e => { const v = e.target.value.trim().slice(0, 10); NAME[who] = v || BORN[who]; store.set('name-' + who, v); names(); });
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); $('name').addEventListener('blur', e => { e.target.value = NAME[who]; scrollTo(0, 0); }); $('name').addEventListener('focus', e => e.target.select());
 on('use', () => { mode === 'quick' ? show('foes') : mode === 'cup' ? tourScreen() : linkScreen(); });
@@ -340,7 +348,7 @@ on('again', () => { document.activeElement?.blur(); if (mode === 'cup') return c
 on('swap', () => mode === 'quick' ? show('foes') : pickFor(mode)); on('home', home);
 on('pause', () => pause(true)); on('resume', () => pause(false)); on('restart', () => { pause(false); start(); }); on('quit', () => { pause(false); home(); });
 for (const b of document.querySelectorAll('.snd')) b.addEventListener('click', () => { quiet = !quiet; store.set('quiet', quiet ? '1' : '0'); wake(); mute(quiet); sound(); });
-let song = store.get('tuneless') === '1' && !store.get('song') ? 'off' : store.get('song') || 'koplo'; if (!SONGS[song] && song !== 'off') song = 'koplo'; music.pick(song);
+let song = store.get('tuneless') === '1' && !store.get('song') ? 'off' : store.get('song') || 'koplo'; if (!SONGS[song] && song !== 'off') song = Object.keys(SONGS)[0] || 'off'; music.pick(song);
 function sound() {
   for (const b of document.querySelectorAll('.snd')) { b.setAttribute('aria-pressed', !quiet); b.querySelector('.txt')?.replaceChildren((quiet ? 'Nyalakan' : 'Matikan') + ' efek suara'); b.classList.toggle('off', quiet); }
   for (const b of document.querySelectorAll('.mus')) { b.querySelector('.txt')?.replaceChildren('Musik: ' + (SONGS[song]?.name || 'mati')); b.classList.toggle('off', song === 'off'); }
@@ -349,7 +357,7 @@ function sound() {
 $('songs').replaceChildren(...[...Object.entries(SONGS), ['off', { name: 'Tanpa musik', line: 'Cuma suara gang' }]].map(([k, s]) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); b.dataset.k = k; n.textContent = s.name; t.textContent = s.line; b.append(n, t); b.addEventListener('click', () => { song = k; store.set('song', k); wake(); music.pick(k); music.play(true); sound(); }); return b; }));
 for (const b of document.querySelectorAll('.mus')) b.addEventListener('click', () => { wake(); music.pick(song); music.play(true); $('tunes').hidden = false; $('songs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); });
 on('tunesok', () => { $('tunes').hidden = true; music.play(screen === 'play'); if (paused) rest(true); });
-sound(); setLevel(level); names();
+sound(); setLevel(level); names(); stats.open(); $('netin').hidden = !CMS.online; $('notice').hidden = !(CMS.notice.on && CMS.notice.text); $('notice').textContent = CMS.notice.text; $('to').textContent = CMS.points;
 
 /* ---------- every frame ---------- */
 const focus = vec(), _v = vec(), _u = vec(0, 1, 0), _m = new T.Matrix4(), _q = new T.Quaternion(), _s = vec(), _c = vec(), _dr = vec();

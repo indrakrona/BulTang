@@ -1,6 +1,6 @@
 # BulTang on the Hostinger VPS (Docker Manager, behind the existing Traefik project).
 # The image is built by .github/workflows/build.yml on every push to main.
-# Set DOMAIN. Nothing is stored, so there is no volume and nothing to back up.
+# Set DOMAIN. Play counts and CMS content are kept in the `data` volume: do not delete it.
 services:
   web:
     image: ghcr.io/indrakrona/bultang:${IMAGE_TAG:-main}
@@ -17,9 +17,15 @@ services:
     environment:
       PUBLIC_URL: https://${DOMAIN}
       DEPLOY_REV: ${DEPLOY_REV:-0}
+      ADMIN_RESET: ${ADMIN_RESET:-0}
+    volumes:
+      - data:/data
     labels:
       traefik.enable: "true"
       traefik.http.routers.bultang.rule: Host(`${DOMAIN}`)
       traefik.http.routers.bultang.entrypoints: websecure
       traefik.http.routers.bultang.tls.certresolver: letsencrypt
       traefik.http.services.bultang.loadbalancer.server.port: "8080"
+
+volumes:
+  data:

@@ -1,5 +1,5 @@
 // BulTang: serves the game and passes notes between two players who share a match code.
-// Nothing is saved. A match lives in memory only while its players are connected.
+// Matches live in memory only while their players are connected. Play counts and CMS content are kept by store.js.
 import http from 'node:http';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -7,6 +7,8 @@ import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { openStore } from './store.js';
+import { createAdmin, readBody } from './admin.js';
 
 const LIMIT = { bytes: 6000, seats: 4, rooms: 2000, perIp: 24, rate: 60, burst: 150, hold: 20000 };
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
@@ -27,13 +29,23 @@ function load(dir, url) {
   files.set('/', files.get('/index.html')); return files;
 }
 
-export function createServer({ dir = fileURLToPath(new URL('../public', import.meta.url)), url = '', hold = LIMIT.hold } = {}) {
+export function createServer({ dir = fileURLToPath(new URL('../public', import.meta.url)), url = '', hold = LIMIT.hold, data = '', reset = false, log } = {}) {
   const files = load(dir, url.replace(/\/$/, '')), rooms = new Map(), ips = new Map();
   const count = () => { let players = 0; for (const r of rooms.values()) for (const s of r.values()) if (s.ws) players++; return { ok: true, rooms: rooms.size, players }; };
+  const store = openStore(data), admin = createAdmin(store, { rooms: count, ip: req => ipOf(req), reset, ...(log && { log }) }), sent = new Map(); setInterval(() => sent.clear(), 60000).unref();
+  try { store.tidyUp(); } catch (e) { console.log('tidy: ' + e.message); } const daily = setInterval(() => { try { store.tidyUp(); } catch (e) { console.log('tidy: ' + e.message); } }, 864e5); daily.unref();
   const server = http.createServer((req, res) => {
-    const path = (req.url || '/').split('?')[0];
+    const [path, qs] = (req.url || '/').split('?');
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     if (path === '/health') { res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); return res.end(JSON.stringify(count())); }
+    if (path === '/admin' || path.startsWith('/admin/')) return void admin.handle(req, res, path, new URLSearchParams(qs));
+    if (path === '/content.json' && req.method === 'GET') return admin.content(req, res);
+    if (path === '/e' && req.method === 'POST') { // anonymous play counts
+      const a = ipOf(req), n = (sent.get(a) || 0) + 1; sent.set(a, n); let from = ''; try { from = new URL(req.headers.origin).host; } catch { /* none */ }
+      if (from !== req.headers.host || n > 240 || /bot|crawl|spider|headless|preview/i.test(req.headers['user-agent'] || 'bot')) { res.statusCode = 204; return res.end(); }
+      return void readBody(req, 6000).then(b => { let good = false; try { good = store.record(JSON.parse(b)); } catch { /* malformed */ } res.statusCode = good ? 204 : 400; res.end(); }).catch(() => { if (!res.destroyed) { res.statusCode = 413; res.end(); } });
+    }
+    const up = data && /^\/files\/([a-f0-9]{16}\.(png|webp|jpg))$/.exec(path); if (up && req.method === 'GET') { let b; try { b = readFileSync(join(data, 'files', up[1])); } catch { res.statusCode = 404; return res.end(); } res.setHeader('Content-Type', TYPE['.' + up[2]]); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); return res.end(b); }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     const f = files.get(path); if (!f) { res.statusCode = 404; return res.end('Tidak ketemu'); }
     res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', f.type); res.setHeader('Vary', 'Accept-Encoding');
@@ -73,11 +85,11 @@ export function createServer({ dir = fileURLToPath(new URL('../public', import.m
     ws.on('close', () => { clearTimeout(hello); if (!room || room.get(id) !== me || me.ws !== ws) return; me.ws = null; others(room, id, { t: 'bye', p: id }); me.gone = setTimeout(go, hold); });
   }
   const beat = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 20000); beat.unref();
-  server.on('close', () => clearInterval(beat)); server.stop = () => { for (const ws of wss.clients) ws.close(1001); server.close(); setTimeout(() => process.exit(0), 3000).unref(); };
+  server.store = store; server.on('close', () => { clearInterval(beat); clearInterval(daily); }); server.stop = () => { for (const ws of wss.clients) ws.close(1001); server.close(); setTimeout(() => process.exit(0), 3000).unref(); };
   return server;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT) || 8080, server = createServer({ url: process.env.PUBLIC_URL || '' });
+  const port = Number(process.env.PORT) || 8080, server = createServer({ url: process.env.PUBLIC_URL || '', data: process.env.DATA_DIR || '', reset: process.env.ADMIN_RESET === '1' });
   server.listen(port, () => console.log(`BulTang siap di port ${port}`)); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => server.stop());
 }
