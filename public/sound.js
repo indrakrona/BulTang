@@ -20,7 +20,7 @@ export const play = {
   smash() { noise(.16, 1200, 1.1); tone(300, .16, { v: .6, to: 90, type: 'triangle' }); noise(.3, 2600, .18, { to: 500 }); },
   whiff() { noise(.18, 700, .22, { to: 1800, rise: .06 }); },
   floor() { tone(170, .09, { v: .3, to: 90 }); noise(.05, 500, .2); },
-  tap() { tone(660, .06, { v: .14, type: 'triangle' }); },
+  tap() { tone(410, .05, { v: .22, type: 'triangle' }); tone(820, .025, { v: .1, type: 'square' }); },
   bell() { for (const a of [0, .16, .5, .66]) { tone(2350, .3, { v: .16, at: a }); tone(3170, .24, { v: .09, at: a }); } },
   giggle() { for (let i = 0; i < 6; i++) tone(760 + (i % 2) * 130 + i * 22, .085, { v: .17, at: i * .115, to: 1000 + i * 25, type: 'triangle' }); },
   boing() { tone(260, .28, { v: .3, to: 620 }); },

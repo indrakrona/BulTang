@@ -11,7 +11,7 @@ import { openStore } from './store.js';
 import { createAdmin, readBody } from './admin.js';
 
 const LIMIT = { bytes: 6000, seats: 4, rooms: 2000, perIp: 24, rate: 60, burst: 150, hold: 20000 };
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function load(dir, url) {
@@ -49,7 +49,7 @@ export function createServer({ dir = fileURLToPath(new URL('../public', import.m
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     const f = files.get(path); if (!f) { res.statusCode = 404; return res.end('Tidak ketemu'); }
     res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', f.type); res.setHeader('Vary', 'Accept-Encoding');
-    if (path === '/' || path === '/index.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+    if (path === '/' || path === '/index.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
     if (req.headers['if-none-match'] === f.tag) { res.statusCode = 304; return res.end(); }
     const want = String(req.headers['accept-encoding'] || ''), enc = f.br && /\bbr\b/.test(want) ? 'br' : f.gz && /\bgzip\b/.test(want) ? 'gzip' : '', body = enc === 'br' ? f.br : enc ? f.gz : f.body;
     if (enc) res.setHeader('Content-Encoding', enc); res.setHeader('Content-Length', body.length); res.end(req.method === 'HEAD' ? undefined : body);

@@ -10,7 +10,7 @@ const artwork = (file, o) => { o.userData.late = 1; if (file) new T.TextureLoade
 const lit = (c, k = 1) => M(c, { emissive: c, emissiveIntensity: k }), box = (p, w, h, d, m, x, y, z, r) => mesh(new T.BoxGeometry(w, h, d), m, [x, y, z], p, r), light = (p, c, s, op, x, y, z) => { const g = glow(c, s, op); g.position.set(x, y, z); p.add(g); };
 const letters = (w, h, f) => { const t = tex(w, h, f); t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
 const panel = (p, w, h, map, x, y, z, ry = 0) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ ...(map && { map }), toneMapped: false })); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
-const word = (g, s, x, y, size, c) => { g.font = `${size}px "Bowlby One",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(s, x, y); };
+const word = (g, s, x, y, size, c) => { g.font = `${size}px "Lilita One",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(s, x, y); };
 
 function minimarket(s) {
   floor(s, { ground: 0x55676f, court: '#2b8f86' });

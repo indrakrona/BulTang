@@ -10,7 +10,8 @@ import { stats } from './stats.js';
 import { play, wake, mute, rest, music, SONGS } from './sound.js';
 import { Link, reachable, clean, own } from './online.js';
 
-const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), vec = (...a) => new T.Vector3(...a);
+const $ = id => document.getElementById(id), J = (id, t) => { const e = $(id); e.textContent = e.dataset.t = t; }, // J: layered lettering needs its words twice
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v)), vec = (...a) => new T.Vector3(...a);
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const BORN = { raka: 'Raka', sari: 'Sari' }, NAME = { ...BORN }, REACH = { x: .62, z: .42 };
 const store = { get(k) { try { return localStorage.getItem('bultang-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('bultang-' + k, v); } catch { /* private mode */ } } };
@@ -23,7 +24,7 @@ for (const k in NAME) NAME[k] = store.get('name-' + k) || BORN[k];
 let level = LEVEL[store.get('level')] ? store.get('level') : 'santai', LV = LEVEL[level], mode = 'quick', fk = 'rt', FN = 'Pak RT', link = null;
 
 /* ---------- scene ---------- */
-await Promise.race([document.fonts.load('150px "Bowlby One"', '178'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+await Promise.race([document.fonts.load('150px "Lilita One"', '178'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
 const canvas = $('stage');
 let R;
 try { R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
@@ -86,19 +87,26 @@ let view = 'title', shake = 0, camX = 0, ratio = Math.min(devicePixelRatio || 1,
 function size() {
   const w = innerWidth, h = innerHeight, a = w / h, half = Math.tan(VIEW[view][0] * Math.PI / 360);
   R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = a;
-  cam.fov = 2 * Math.atan(Math.max(half * .462 / a, half * .8)) * 180 / Math.PI; cam.updateProjectionMatrix();
+  cam.fov = 2 * Math.atan(Math.max(half * .462 / a, half * .8)) * 180 / Math.PI; if (view === 'over' && h < 760) { cam.fov *= 1.12; cam.setViewOffset(w, h, 0, h * .045, w, h); } else cam.clearViewOffset(); cam.updateProjectionMatrix();
   pxU.value = h * ratio * .5 * cam.projectionMatrix.elements[5];
 }
-addEventListener('resize', size);
+addEventListener('resize', () => { size(); if (screen === 'over') scene.background = poster(S.score[0] > S.score[1]); });
 
 /* ---------- screens ---------- */
 let who = store.get('who') === 'raka' ? 'raka' : 'sari', screen = 'title', quiet = store.get('quiet') === '1', paused = false;
 mute(quiet);
+const night = scene.background; let sheetT = null;
+function poster(win) {
+  const w = Math.min(1024, innerWidth), h = Math.round(w * innerHeight / innerWidth), c = document.createElement('canvas'), g = c.getContext('2d'), x = w / 2, y = h * (innerHeight < 760 ? .43 : .47), r = Math.min(w * .4, h * .24); c.width = w; c.height = h;
+  g.fillStyle = win ? '#e2332b' : '#1e3f68'; g.fillRect(0, 0, w, h); g.fillStyle = win ? '#c6231f' : '#17335a'; for (let i = 0; i < 18; i++) { const a = .08 + i * Math.PI / 9, R0 = w + h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * R0, y + Math.sin(a) * R0); g.lineTo(x + Math.cos(a + Math.PI / 18) * R0, y + Math.sin(a + Math.PI / 18) * R0); g.fill(); }
+  for (const [k, col] of [[1, win ? '#ffc629' : '#2c5a92'], [.87, win ? '#ffd75e' : '#356aa8']]) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); }
+  sheetT?.dispose(); sheetT = new T.CanvasTexture(c); sheetT.colorSpace = T.SRGBColorSpace; return sheetT;
+}
 function show(name) {
   screen = name; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); /* home is always the alley */ view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
   const V = (o, on) => { o.visible = on; };
-  built[here].g.children.forEach(o => { if (o.userData.late === 'over') o.visible = view !== 'over'; }); // keep the result easy to read
-  moon.forEach(m => { m.visible = !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
+  built[here].g.visible = view !== 'over'; scene.background = view === 'over' ? poster(S.score[0] > S.score[1]) : night; // results are a poster: rays and a big moon
+  moon.forEach(m => { m.visible = view !== 'over' && !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
   for (const o of [mark, ring, blob, trail, bike.g, tot.g, toy]) V(o, false); V(cock, view === 'title');
   const put = (r, x, y, z, yaw, mode) => { r.g.visible = true; r.g.position.set(x, y, z); r.g.rotation.set(0, yaw, 0); r.run = 0; r.sw = null; r.look = { x: 0, y: 0 }; r.stand(mode); r.snap(); };
   for (const k in rigs) rigs[k].g.visible = false;
@@ -130,7 +138,7 @@ function tourScreen() {
   show('tour'); const l = $('levels'), h = $('t-' + at); l.scrollTop = Math.max(0, h.offsetTop - l.offsetTop - l.clientHeight / 2 + h.offsetHeight / 2);
 }
 function cupScreen() {
-  saveCup(); const T0 = TOUR[cupRun.t]; $('cupname').textContent = T0.title; $('rounds').replaceChildren(...T0.rounds.map(([k, title, prize, to, at], i) => {
+  saveCup(); const T0 = TOUR[cupRun.t]; J('cupname', T0.title); $('rounds').replaceChildren(...T0.rounds.map(([k, title, prize, to, at], i) => {
     const li = document.createElement('li'), im = new Image(), box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'), e = document.createElement('em');
     li.className = i < cupRun.r ? 'done' : i === cupRun.r ? 'now' : 'later'; im.src = `foe-${k}.webp`; im.alt = ''; b.textContent = FOES[k].name; s.textContent = `${title} ${PLACES[at].where}, sampai ${to}`; e.textContent = i < cupRun.r ? 'Menang' : prize; box.append(b, s, e); li.append(im, box); return li; }));
   $('lives').textContent = `Tingkat ${T0.name}. Kesempatan kalah: ${cupRun.lives - 1}`; $('cupgo').textContent = 'Lawan ' + FOES[T0.rounds[cupRun.r][0]].short; $('cupnew').hidden = !cupRun.r && cupRun.lives === 2; show('cup');
@@ -149,8 +157,8 @@ function start(keep) {
   Object.assign(me, { x: 0, z: 3.2, sw: null }); Object.assign(foe, { x: 0, z: -3.2, sw: null });
   rigs[who].g.visible = rt.g.visible = true; if (mode !== 'net') ready(); else S.phase = 'idle';
 }
-function paint() { $('s-me').textContent = S.score[0]; $('s-rt').textContent = S.score[1]; $('serve-me').hidden = S.server !== 0; $('serve-rt').hidden = S.server !== 1; }
-function say(t, tone = '') { const m = $('msg'); m.textContent = t; m.className = 'show ' + tone; msgT = tone === 'mega' ? 1.5 : 1.15; }
+function paint() { for (const [id, v] of [['s-me', S.score[0]], ['s-rt', S.score[1]]]) { const e = $(id), up = v > Number(e.textContent); e.classList.remove('naik'); if (up) { void e.offsetWidth; e.classList.add('naik'); } e.textContent = v; } $('serve-me').hidden = S.server !== 0; $('serve-rt').hidden = S.server !== 1; }
+function say(t, tone = '') { const m = $('msg'); J('msg', t); m.className = 'judul'; void m.offsetWidth; m.className = 'judul show ' + tone; msgT = tone === 'mega' ? 1.5 : 1.15; }
 function gaya(v) { const was = S.gaya; S.gaya = clamp(v, 0, 1); $('g-bar').style.width = S.gaya * 100 + '%'; $('gaya').classList.toggle('full', S.gaya >= 1); if (S.gaya >= 1 && was < 1) { play.ting(); $('live').textContent = 'Gaya penuh'; if ((gaya.told = (gaya.told || 0) + 1) < 3) tip('Gaya penuh! Pukulan berikutnya jadi jurus', 2.6); } }
 function tip(t, hold = 2.4) { const m = $('tip'); if (m.textContent !== t) m.textContent = t; m.classList.add('show'); tipT = hold; }
 function ready(w0) {
@@ -238,7 +246,7 @@ function point(w, text) {
 }
 function finish() {
   stats.end({ result: S.score[0] > S.score[1] ? 'win' : 'lose', me: S.score[0], opp: S.score[1], rally: S.best, tricks: S.tricks });
-  const w = S.score[0] > S.score[1], lines = (a, b) => $('head').replaceChildren(a, document.createElement('br'), b); show('over'); let info = mode === 'net' ? 'Main bareng teman' : `${PLACES[here].name}, level ${level}`, next = mode === 'net' ? 'Tanding ulang' : 'Main lagi';
+  const w = S.score[0] > S.score[1], lines = (a, b) => { J('head', a + '\n' + b); $('head').classList.toggle('long', Math.max(a.length, b.length) > 8); $('head').classList.toggle('kalah', !w); }; show('over'); let info = mode === 'net' ? 'Main bareng teman' : `${PLACES[here].name}, level ${level}`, next = mode === 'net' ? 'Tanding ulang' : 'Main lagi';
   w ? lines('Juara', 'Gang!') : S.score[1] - S.score[0] <= 3 ? lines('Kalah', 'tipis!') : lines(FN, 'menang!');
   if (mode === 'cup') {
     const c = TOUR[cupRun.t], [, title, prize] = c.rounds[cupRun.r];
@@ -249,7 +257,7 @@ function finish() {
     } else { cupRun.lives--; cupRun.fails = (cupRun.fails || 0) + 1; if (cupRun.lives) { info = 'Masih ada satu kesempatan'; next = 'Coba lagi'; } else { lines('Belum', 'rezeki!'); info = `Terhenti di ${title.toLowerCase()} ${c.name}`; cupRun = { t: cupRun.t, r: 0, lives: 2, fails: cupRun.fails }; next = 'Ulang tingkat ini'; } }
     saveCup();
   }
-  $('r-name').textContent = `${NAME[who]} lawan ${FN}`; $('r-score').textContent = `${S.score[0]} - ${S.score[1]}`; $('r-best').textContent = `${info}. Reli terpanjang ${S.best}, jurus ${S.tricks}`; $('again').textContent = next; $('again').disabled = false; $('swap').textContent = mode === 'quick' ? 'Ganti lawan' : 'Ganti pemain'; $('swap').hidden = mode === 'net'; $('head').classList.toggle('long', [...$('head').childNodes].some(n => n.textContent.length > 8)); again0 = again1 = false;
+  $('r-name').textContent = `${NAME[who]} lawan ${FN}`; $('r-score').textContent = `${S.score[0]} - ${S.score[1]}`; $('r-best').textContent = `${info}. Reli terpanjang ${S.best}, jurus ${S.tricks}`; $('again').textContent = next; $('again').disabled = false; $('swap').textContent = mode === 'quick' ? 'Ganti lawan' : 'Ganti pemain'; $('swap').hidden = mode === 'net'; again0 = again1 = false;
   crowd.cheer(3); if (w) play.clap(); $('live').textContent = `${w ? 'Kamu menang' : FN + ' menang'} ${S.score[0]} lawan ${S.score[1]}`; w ? play.champ() : play.lose();
 }
 
@@ -318,7 +326,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { delete held[e.key]; });
 let menuUp = false; const quitMatch = () => stats.end({ result: 'quit', me: S.score[0], opp: S.score[1], rally: S.best, tricks: S.tricks });
-function pause(v) { if (screen !== 'play') return; menuUp = v; paused = v && mode !== 'net'; $('menu').hidden = !v; $('restart').hidden = mode !== 'quick'; $('m-title').textContent = mode === 'net' ? 'Menu' : 'Istirahat'; if (mode !== 'net') rest(v); if (v) $('resume').focus(); else document.activeElement?.blur(); }
+function pause(v) { if (screen !== 'play') return; menuUp = v; paused = v && mode !== 'net'; $('menu').hidden = !v; $('restart').hidden = mode !== 'quick'; J('m-title', mode === 'net' ? 'Menu' : 'Istirahat'); if (mode !== 'net') rest(v); if (v) $('resume').focus(); else document.activeElement?.blur(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'net') pause(true); });
 const on = (id, fn) => $(id).addEventListener('click', () => { canFocus = true; wake(); play.tap(); fn(); });
 const home = () => { quitMatch(); hang(); mode = 'quick'; setFoe(FOES[fk] ? fk : 'rt'); show('title'); };
@@ -357,7 +365,7 @@ function sound() {
 $('songs').replaceChildren(...[...Object.entries(SONGS), ['off', { name: 'Tanpa musik', line: 'Cuma suara gang' }]].map(([k, s]) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); b.dataset.k = k; n.textContent = s.name; t.textContent = s.line; b.append(n, t); b.addEventListener('click', () => { song = k; store.set('song', k); wake(); music.pick(k); music.play(true); sound(); }); return b; }));
 for (const b of document.querySelectorAll('.mus')) b.addEventListener('click', () => { wake(); music.pick(song); music.play(true); $('tunes').hidden = false; $('songs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); });
 on('tunesok', () => { $('tunes').hidden = true; music.play(screen === 'play'); if (paused) rest(true); });
-sound(); setLevel(level); names(); stats.open(); $('netin').hidden = !CMS.online; $('notice').hidden = !(CMS.notice.on && CMS.notice.text); $('notice').textContent = CMS.notice.text; $('to').textContent = CMS.points;
+sound(); setLevel(level); names(); stats.open(); $('netin').hidden = !CMS.online; $('notice').hidden = !(CMS.notice.on && CMS.notice.text); $('notice').lastElementChild.textContent = CMS.notice.text; $('to').textContent = CMS.points;
 
 /* ---------- every frame ---------- */
 const focus = vec(), _v = vec(), _u = vec(0, 1, 0), _m = new T.Matrix4(), _q = new T.Quaternion(), _s = vec(), _c = vec(), _dr = vec();

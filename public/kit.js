@@ -48,7 +48,7 @@ export function person(k,pose='ready',o={}){
  mesh(new T.LatheGeometry(prof,40),topM,null,tg);
  if(child){mesh(new T.CylinderGeometry(.243,.226,.13,40),k=='bocah'?C.blue:C.mint,[0,b-.03,0],tg);const st=mesh(new T.CylinderGeometry(.268,.263,.05,40),C.white,[0,b+.27,0],tg);const st2=mesh(new T.CylinderGeometry(.262,.256,.05,40),C.white,[0,b+.17,0],tg)}
  if(player){mesh(new T.CylinderGeometry(.242*w,.225,.13,40),C.navy,[0,b-.03,0],tg);
-  const num=tex(256,256,(c)=>{c.font='150px "Bowlby One"';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f6fbf7';c.fillText(k=='raka'?'17':'8',128,138)});
+  const num=tex(256,256,(c)=>{c.font='168px "Lilita One"';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f6fbf7';c.fillText(k=='raka'?'17':'8',128,138)});
   for(const a of[0,Math.PI]){const q=mesh(new T.CylinderGeometry(.268*w,.25*w,.27,24,1,true,-.52+a,1.04),new T.MeshStandardMaterial({map:num,transparent:true,roughness:.8}),[0,b+.23,0],tg);q.castShadow=false}
  }
  if(k=='satpam'){mesh(new T.CylinderGeometry(.248,.248,.07,40),0x111c22,[0,b+.0,0],tg);mesh(new T.BoxGeometry(.09,.07,.02),C.yellow,[0,b,.25],tg);limb(g,[0,b+.44,.165],[0,b+.17,.205],.022,M(C.navy),.036);mesh(new T.CylinderGeometry(.04,.04,.015,5),C.yellow,[.13,b+.32,.185],g,[1.45,0,0])}
