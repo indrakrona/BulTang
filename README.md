@@ -29,7 +29,7 @@ There is no build step. Edit the files in `public/` and restart the server.
 ## Change the competition or the sponsor
 
 - Levels, opponents, prizes and strength are the `TOUR` list in `public/logic.js`.
-- For the sponsor's official logo, put the file in `public/` (about 5 to 1, on a solid background) and set `SPONSOR.sign` in `public/places.js` to its name.
+- For the sponsor's official artwork, put the files in `public/` and name them in `SPONSOR` in `public/places.js`: `sign` is the logo board (about 2.2 to 1), `band` the strip along the shop front (about 11 to 1).
 
 ## The match server
 
