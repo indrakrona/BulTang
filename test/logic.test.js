@@ -16,3 +16,6 @@ test('the competition climbs: known opponents and places, rising strength, a tro
   let last = -1; for (const t of TOUR) { assert.equal(t.rounds.at(-1)[1], 'Final'); for (const [k, , prize, to, place, s] of t.rounds) { assert.ok(FOES[k] && prize && to >= 5 && s > last, `${t.name} ${k}`); assert.match(src, new RegExp(`\\b${place}: \\{ name`)); last = s; } }
   for (const k in FOES) { assert.ok(existsSync(new URL(`../public/foe-${k}.webp`, import.meta.url)), k); assert.ok(FOES[k].short.length <= 12); }
 });
+test('no comment in the middle of a line switches off the code after it', () => { // it once left matches on the home page camera
+  for (const f of ['game', 'kit', 'rig', 'crowd', 'places', 'foes', 'online', 'sound', 'stats', 'content']) for (const l of readFileSync(new URL(`../public/${f}.js`, import.meta.url), 'utf8').split('\n')) { const m = /(?<![:'"`\\])\/\/ (.*)$/.exec(l); if (m) assert.doesNotMatch(m[1], /;\s*$|\bsize\(\);|\) \{/, `${f}.js: ${l.trim().slice(-120)}`); }
+});

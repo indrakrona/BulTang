@@ -95,7 +95,7 @@ addEventListener('resize', size);
 let who = store.get('who') === 'raka' ? 'raka' : 'sari', screen = 'title', quiet = store.get('quiet') === '1', paused = false;
 mute(quiet);
 function show(name) {
-  screen = name; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); // home is always the alley view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
+  screen = name; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); /* home is always the alley */ view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
   const V = (o, on) => { o.visible = on; };
   built[here].g.children.forEach(o => { if (o.userData.late === 'over') o.visible = view !== 'over'; }); // keep the result easy to read
   moon.forEach(m => { m.visible = !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
