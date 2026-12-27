@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BulTang</title>
+<meta name="claude:search" content="BulTang is a 3D badminton game played in a kampung alley at night. Swipe up to lob, swipe down to smash and tap for a drop shot, as Raka or Sari against four neighbours, in a four-round 17 Agustus cup, or against a friend online with a four-letter code. Wind bends the shuttle, and a kid on a bicycle or a toddler with a ball may wander across the court. Three levels, a typed player name, cheering neighbours, three tunes and exaggerated trick shots. In Indonesian; also bulu tangkis, a mobile web sports game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--night:#0F2E3D;--white:#F6FBF7;--red:#E03A2B;--sun:#FFD25E;--big:"Bowlby One",Impact,sans-serif;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--night)}
+body{color:var(--white);font:700 18px/1.3 "Barlow Semi Condensed",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.ui{position:fixed;inset:0;width:min(100%,480px);margin:auto;pointer-events:none;display:none;flex-direction:column;padding:calc(20px + var(--t)) 22px calc(24px + var(--b))}
+.ui button,#menu button{pointer-events:auto}
+[data-screen=title] #title,[data-screen=pick] #pick,[data-screen=how] #howto,[data-screen=play] #hud,[data-screen=over] #over,[data-screen=foes] #foes,[data-screen=cup] #cup,[data-screen=link] #link{display:flex}
+h1,h2{margin:0;font:400 clamp(58px,19.5vw,92px)/1.08 var(--big);color:var(--sun);text-align:center;text-shadow:0 6px 0 #C24A2C;white-space:nowrap}
+h2{font-size:clamp(40px,13vw,58px)}
+button{font:800 19px/1.2 "Barlow Semi Condensed",Arial,sans-serif;border:0;border-radius:12px;min-height:52px;padding:8px 18px;cursor:pointer;background:var(--white);color:var(--night);box-shadow:0 5px 0 #9DB7B4;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:none}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.main{font:400 25px/1.1 var(--big);min-height:68px;background:var(--red);color:#fff;box-shadow:0 6px 0 #8E1D14}
+.main,h2,#msg,#banner{text-transform:uppercase}
+.sun{background:var(--sun);box-shadow:0 5px 0 #B98620}
+button:disabled{opacity:.65}
+.sheet{background:rgba(9,30,41,.93);width:100%;align-items:center}.sheet>*{width:min(100%,430px)}.sheet .list{overflow-y:auto;pointer-events:auto;margin:14px 0;padding:5px}
+.dark{background:#17455A;color:var(--white);box-shadow:0 5px 0 #07202B}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:15px}
+.row{display:flex;gap:12px}.row>*{flex:1}.row>.ico{flex:none}
+.ico{width:52px;padding:0;display:grid;place-items:center}
+.ico svg{width:26px;height:26px}.off .wave,.ico:not(.off) .cut{display:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:var(--night);z-index:9}
+@media (max-height:560px){h1{font-size:52px}h2{font-size:38px}.main{min-height:52px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Lapangan badminton di gang kampung"></canvas>
+<div id="load"><h1>BulTang</h1><p>Lagi pasang net di gang…</p></div>
+
+<main class="ui" id="title">
+<h1>BulTang</h1>
+<p style="margin:10px 0;text-align:center;font-size:21px">Badminton di gang sendiri</p>
+<div class="foot" style="gap:13px"><button class="main" id="go">Main</button>
+<button id="cupin" class="sun">Turnamen 17-an</button><button id="netin">Main bareng teman</button>
+<div class="row"><button id="how" class="dark">Cara main</button><button class="ico dark mus" aria-label="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5L20 3V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="cut" d="M3 3L21 21"/></svg></button><button class="ico dark snd" aria-label="Efek suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z"/><path class="wave" d="M17 9C18.5 11 18.5 13 17 15"/></svg></button></div></div>
+</main>
+
+<style>
+#howto{background:rgba(9,30,41,.9);width:100%;align-items:center}
+#howto>*{width:min(100%,430px)}
+#howto h2{text-align:start;font-size:34px;margin-bottom:12px}
+#howto ul{list-style:none;margin:0;padding:0;overflow-y:auto;pointer-events:auto}
+#howto li{display:flex;gap:16px;align-items:center;padding:9px 0;font-size:18px}
+#howto svg{flex:none;width:44px;height:44px}
+#howto b{display:block;font:400 19px/1.3 var(--big);color:var(--sun)}
+</style>
+<section class="ui" id="howto" aria-label="Cara main">
+<h2>Cara main</h2>
+<ul>
+<li><svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="#FFD25E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 38V7M10 19L22 7L34 19"/></svg><span><b>Geser ke atas</b>Lob tinggi ke belakang</span></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="#FFD25E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 6V37M10 25L22 37L34 25"/></svg><span><b>Geser ke bawah</b>Smash, kalau koknya masih tinggi</span></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="#FFD25E" stroke-width="5"><circle cx="22" cy="22" r="6" fill="#FFD25E"/><circle cx="22" cy="22" r="17"/></svg><span><b>Ketuk</b>Drop shot pendek di depan net</span></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke="#FFD25E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34L36 10M22 9H37V24"/></svg><span><b>Geser miring</b>Arahkan ke kiri atau kanan</span></li>
+<li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4L27 17L41 17L30 26L34 40L22 31L10 40L14 26L3 17L17 17Z" fill="#FFD25E"/></svg><span><b>Gaya penuh = jurus</b>Geser bawah: Super Smash. Ketuk: Net Ajaib. Geser atas: Lob ke Bulan</span></li>
+</ul>
+<p style="margin:10px 0">Pukul saat lingkaran mengecil ke kok. Pukulan yang pas mengisi Gaya. Duluan 7 poin menang.</p>
+<div class="foot"><button class="main" id="howok">Oke</button></div>
+</section>
+
+<style>
+.top{display:flex;align-items:center;gap:14px}.top h2{font-size:clamp(20px,6.7vw,27px);text-shadow:0 3px 0 var(--night),0 0 12px var(--night),0 0 5px var(--night);text-align:start}
+#pick .foot{gap:11px}
+.name{display:flex;align-items:center;gap:12px;background:var(--night);border-radius:12px;padding:6px 6px 6px 16px;pointer-events:auto}
+.name input{flex:1;width:100%;height:44px;border:0;border-radius:9px;background:var(--white);color:var(--night);font:800 20px/1 "Barlow Semi Condensed",Arial,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+.name input:focus{outline:4px solid var(--sun)}
+.seg{display:flex;background:var(--night);border-radius:12px;padding:5px;gap:5px}.seg button{flex:1;min-height:44px;background:none;color:var(--white);box-shadow:none;border-radius:9px;transform:none}
+#l-hint{margin:0;text-align:center;font-size:17px;padding:5px 8px;text-shadow:0 1px 3px var(--night),0 0 8px var(--night)}
+#pick .row [aria-pressed]{min-height:54px}
+#pick [aria-pressed] b{font:400 24px/1.2 var(--big)}
+#pick [aria-pressed=true]{background:var(--sun);color:var(--night)}#pick .row [aria-pressed=true]{box-shadow:0 5px 0 #B98620}
+</style>
+<section class="ui" id="pick" aria-label="Pilih pemain">
+<div class="top"><button class="ico" id="back" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><h2>Pilih pemain</h2></div>
+<div class="foot"><div class="row"><button id="p-raka" aria-pressed="false"><b id="b-raka">Raka</b></button><button id="p-sari" aria-pressed="true"><b id="b-sari">Sari</b></button></div>
+<label class="name" for="name"><span>Ganti nama</span><input id="name" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
+<div id="lvl"><div class="seg" role="group" aria-label="Tingkat kesulitan"><button id="l-santai">Santai</button><button id="l-sedang">Sedang</button><button id="l-jago">Jago</button></div><p id="l-hint"></p></div>
+<button class="main" id="use">Pilih lawan</button></div>
+</section>
+
+<style>
+#foes .list{display:grid;gap:13px;align-content:start;flex:1}
+#foes .list button{display:flex;align-items:flex-end;gap:12px;padding:0 12px 0 4px;height:clamp(104px,17.5vh,146px);overflow:hidden;color:var(--white);text-align:start;box-shadow:none;font-size:17px}
+#foes .list button:active{transform:scale(.98)}
+#foes img{height:97%;width:auto;aspect-ratio:300/264}#foes .list span{align-self:center;flex:1}#foes .list b{display:block;font:400 21px/1.2 var(--big)}
+#foes i{display:block}#foes u{display:inline-block;width:20px;height:8px;border-radius:4px;background:var(--night);margin:6px 5px 0 0}#foes u.on{background:var(--sun)}
+</style>
+<section class="ui sheet" id="foes" aria-label="Pilih lawan">
+<div class="top"><button class="ico" id="foeback" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><h2>Pilih lawan</h2></div>
+<div class="list">
+<button id="f-satpam" style="background:#22597F"><img src="foe-satpam.webp" alt=""><span><b>Bang Satpam</b>Smash keras, lari pelan<i aria-label="Kekuatan 1 dari 4"><u class=on></u><u></u><u></u><u></u></i></span></button>
+<button id="f-jamu" style="background:#1B6A72"><img src="foe-jamu.webp" alt=""><span><b>Mbak Jamu</b>Drop shot licik<i aria-label="Kekuatan 2 dari 4"><u class=on></u><u class=on></u><u></u><u></u></i></span></button>
+<button id="f-rt" style="background:#A83B22"><img src="foe-rt.webp" alt=""><span><b>Pak RT</b>Lob tinggi, sabar<i aria-label="Kekuatan 3 dari 4"><u class=on></u><u class=on></u><u class=on></u><u></u></i></span></button>
+<button id="f-ningsih" style="background:#1F6B50"><img src="foe-ningsih.webp" alt=""><span><b>Bu Ningsih</b>Belum pernah kalah<i aria-label="Kekuatan 4 dari 4"><u class=on></u><u class=on></u><u class=on></u><u class=on></u></i></span></button>
+</div>
+</section>
+
+<style>
+#rounds{list-style:none;display:grid;gap:10px}
+#rounds li{display:flex;align-items:center;gap:12px;background:#17455A;border-radius:14px;padding:0 14px 0 6px;min-height:86px;overflow:hidden}
+#rounds img{width:92px;align-self:flex-end}#rounds div{flex:1;font-size:17px}#rounds b{display:block;font:400 19px/1.25 var(--big)}#rounds span,#rounds em{display:block;font-style:normal}#rounds em{color:var(--sun)}
+#rounds .now{background:#A83B22;outline:4px solid var(--sun)}#rounds .done{background:#1F6B50}#rounds .later img{filter:brightness(.25)}
+#lives{margin:0 0 10px;text-align:center}
+</style>
+<section class="ui sheet" id="cup" aria-label="Turnamen 17-an">
+<div class="top"><button class="ico" id="cupback" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><h2>Turnamen 17-an</h2></div>
+<ol class="list" id="rounds"></ol>
+<div class="foot" style="gap:12px"><p id="lives"></p><button class="main" id="cupgo">Lawan</button><button class="dark" id="cupnew">Ulang dari babak pertama</button></div>
+</section>
+
+<style>
+#link .mid{overflow-y:auto;pointer-events:auto;padding:5px;margin:auto 0;display:grid;gap:14px;text-align:center}
+#codebig{font:400 clamp(60px,21vw,92px)/1.1 var(--big);color:var(--sun);letter-spacing:.06em;margin:0;-webkit-user-select:text;user-select:text;pointer-events:auto}
+#lk-msg{margin:0;font-size:19px;min-height:3.9em}
+#code{width:100%;height:68px;border:0;border-radius:12px;background:var(--white);color:var(--night);text-align:center;font:400 34px/1 var(--big);letter-spacing:.2em;text-transform:uppercase;pointer-events:auto;-webkit-user-select:text;user-select:text}
+#code:focus{outline:4px solid var(--sun)}#code::placeholder{color:#7C949B}
+#link .if{display:none}#link[data-state=choose] .if.choose,#link[data-state=wait] .if.wait{display:grid;gap:14px}
+claude-share:not(:defined){display:none!important}
+#wa{display:none}.own #wa{display:grid;place-items:center;font:800 19px/1.2 "Barlow Semi Condensed",Arial,sans-serif;text-decoration:none;border-radius:12px;min-height:52px;background:#1F7A4D;color:#fff;box-shadow:0 5px 0 #0F4A2D}.own .cl{display:none}
+#link small{font-size:16px;color:#BFD6DA}
+</style>
+<section class="ui sheet" id="link" data-state="choose" aria-label="Main bareng teman">
+<div class="top"><button class="ico" id="lkback" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><h2>Main bareng</h2></div>
+<div class="mid">
+<div class="if wait"><p id="codebig"></p><button id="cp">Salin kode</button><a id="wa" class="btn" target="_blank" rel="noopener">Kirim lewat WhatsApp</a></div>
+<p id="lk-msg" aria-live="polite"></p>
+<div class="if choose"><button class="main" id="mk">Buat kode</button><label for="code">Atau masukkan kode temanmu</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" enterkeyhint="go"><button class="sun" id="jn">Gabung</button></div>
+<claude-share class="if wait choose"><button class="dark">Undang teman ke game ini</button></claude-share>
+<small class="cl">Temanmu perlu login Claude dan punya akses ke game ini.</small>
+</div>
+</section>
+
+<style>
+#hud{padding-inline:14px}
+.score{display:flex;gap:10px;align-items:center}
+.bar{flex:1;display:flex;height:56px;border-radius:12px;overflow:hidden;font-size:19px;font-weight:800}
+.bar>*{display:flex;align-items:center}
+.bar .n{flex:1;padding:0 9px;position:relative;font-size:clamp(14px,4vw,19px)}.bar .n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .s{width:clamp(40px,11.5vw,48px);justify-content:center;font:400 26px/1 var(--big)}
+.bar i{position:absolute;bottom:7px;left:50%;width:22px;height:5px;margin-left:-11px;border-radius:5px;background:var(--sun)}
+#hud .sub{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+#gaya{display:flex;align-items:center;gap:9px;padding:6px 12px;border-radius:10px;background:var(--night);font-size:17px}
+#gaya i{width:84px;height:13px;border-radius:7px;background:#2A5568;overflow:hidden}#gaya b{display:block;height:100%;width:0;background:var(--sun);border-radius:7px;transition:width .25s}
+#gaya.full{background:var(--sun);color:var(--night);animation:pop .55s infinite alternate}#gaya.full b{background:var(--red)}
+@keyframes pop{to{transform:scale(1.08)}}
+#fx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:repeating-conic-gradient(from 3deg at 50% 52%,rgba(255,255,255,.55) 0 1.1deg,transparent 1.1deg 7deg,rgba(255,210,94,.5) 7deg 8.6deg,transparent 8.6deg 13deg);-webkit-mask:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 78%);mask:radial-gradient(ellipse at 50% 52%,transparent 34%,#000 78%)}
+.fx #fx{opacity:1}
+#msg.mega{top:calc(118px + var(--t));color:var(--sun);font-size:clamp(44px,15vw,72px);line-height:1;transform:rotate(-5deg);text-shadow:0 6px 0 #B02A1C,0 0 24px rgba(8,30,40,.8)}#msg.mega.bad{color:#FF6A55;text-shadow:0 6px 0 var(--night)}
+#wind{white-space:nowrap;display:flex;align-items:center;gap:8px;padding:6px 13px 6px 10px;border-radius:10px;background:var(--night);font-size:17px}
+#wind.still{opacity:.75}#wind.still svg{display:none}
+#msg{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 clamp(30px,10vw,46px)/1.1 var(--big);text-shadow:0 4px 0 var(--night),0 0 18px rgba(8,30,40,.7);opacity:0;transform:scale(.7);transition:.16s}
+#msg.show{opacity:1;transform:none}#msg.good,#msg.hot{color:var(--sun)}#msg.dim{font-size:26px}
+#banner{position:absolute;left:-10%;right:-10%;top:calc(148px + var(--t));background:var(--sun);color:var(--night);text-align:center;font:400 clamp(26px,8.5vw,36px)/64px var(--big);rotate:-3deg;translate:-120% 0;transition:translate .28s,visibility 0s .28s;visibility:hidden}
+#banner.show{translate:0 0;visibility:visible;transition:translate .28s}
+#tip{position:absolute;left:50%;bottom:calc(20px + var(--b));translate:-50% 0;width:max-content;max-width:calc(100% - 28px);background:var(--night);border-radius:12px;padding:12px 18px;font-size:19px;text-align:center;opacity:0;transition:opacity .15s}
+#tip.show{opacity:1}
+#menu{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:rgba(9,30,41,.84);z-index:5;grid-template-columns:min(82vw,320px)}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+<section class="ui" id="hud" aria-label="Pertandingan">
+<div class="score"><div class="bar"><div class="n" style="background:#C93325"><span id="n-me">Sari</span><i id="serve-me"></i></div><div class="s" id="s-me" style="background:#A3241A">0</div><div class="s" id="s-rt" style="background:#17324D;color:var(--sun)">0</div><div class="n" style="background:#22597F;justify-content:flex-end"><i id="serve-rt" hidden></i><span id="n-rt">Pak RT</span></div></div>
+<button class="ico" id="pause" aria-label="Jeda" style="box-shadow:none"><svg viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path d="M4 3H9V19H4ZM13 3H18V19H13Z"/></svg></button></div>
+<div class="sub"><div id="wind"><svg id="w-ico" width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="#FFD25E" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 7H18C23 7 22 1 18 2M2 13H22"/></svg><span id="w-txt"></span></div><div id="gaya"><span>Gaya</span><i><b id="g-bar"></b></i></div></div>
+<div id="banner"></div><div id="msg"></div><div id="tip"></div>
+</section>
+<div id="fx"></div>
+<div id="live" aria-live="polite"></div>
+<style>
+#tunes{position:fixed;inset:0;z-index:7;display:grid;place-content:center;gap:14px;background:rgba(9,30,41,.94);grid-template-columns:min(86vw,350px)}
+#tunes h2{font-size:34px}#songs{display:grid;gap:11px}#songs button{text-align:start;font-size:17px}#songs b{display:block;font:400 20px/1.25 var(--big)}#songs [aria-pressed=true]{background:var(--sun);box-shadow:0 5px 0 #B98620}
+</style>
+<div id="tunes" role="dialog" aria-label="Pilih musik" hidden><h2>Musik</h2><div id="songs"></div><button class="main" id="tunesok">Oke</button></div>
+<div id="menu" role="dialog" aria-label="Jeda" hidden><h2 id="m-title">Istirahat</h2><button class="main" id="resume">Lanjut</button><button id="restart">Ulang dari awal</button><button class="mus"><span class="txt">Musik</span></button><button class="snd"><span class="txt">Matikan efek suara</span></button><button class="dark" id="quit">Keluar</button></div>
+
+<style>
+.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;background:var(--white);color:var(--night);border-radius:14px;padding:9px 18px}
+.card b{font:400 28px/1.2 var(--big);grid-row:span 2}.card small{font-size:16px;grid-row:2;grid-column:1}.card span,.card small{grid-column:1}.card b{grid-column:2;grid-row:1/3}
+</style>
+<section class="ui" id="over" aria-label="Hasil">
+<h2 id="head"></h2>
+<div class="foot"><div class="card"><span id="r-name"></span><small id="r-best"></small><b id="r-score"></b></div><button class="main" id="again">Main lagi</button><div class="row"><button class="dark" id="swap">Ganti pemain</button><button class="dark" id="home">Menu</button></div></div>
+</section>
+<script type="module" src="game.js" onerror="document.querySelector('#load p').textContent='Gagal memuat. Cek koneksi, lalu buka ulang.'"></script>
+</body>
+</html>

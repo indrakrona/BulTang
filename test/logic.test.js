@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FOES, LEVEL, fly, mirror, newWind, playerShot, rebuild, trickShot, tune } from '../public/logic.js';
+
+test('a shot sent to a friend lands in the same place on both phones', () => {
+  for (let i = 0; i < 400; i++) {
+    const p = { x: Math.random() * 4 - 2, y: .5 + Math.random() * 1.7, z: 1 + Math.random() * 4 }, f = i % 4 ? playerShot(['lob', 'drop', 'smash'][i % 3], Math.random() * 2 - 1, 'good', p, newWind()) : trickShot(['smash', 'net', 'moon'][i / 4 % 3], p, Math.random() * 2 - 1, Math.random(), 34);
+    const r = mirror(rebuild(JSON.parse(JSON.stringify(f.args)))); assert.ok(Math.abs(r.land.x + f.land.x) + Math.abs(r.land.z + f.land.z) < 1e-6); assert.equal(r.out, f.out);
+  }
+});
+test('nonsense from another phone cannot break the game', () => { for (const a of [null, {}, { type: 'x', from: { x: 'a' }, to: null }, { trick: 'moon', p: { x: 1e9 } }, { type: 'smash', from: { x: 0, y: 99, z: -5 }, to: { x: NaN, z: 9 }, opt: { v: 1e9 } }]) { const f = rebuild(a); assert.ok(Number.isFinite(f.dur) && f.dur > 0 && Number.isFinite(f.land.x)); } });
+test('lobs clear the net and every opponent has a level', () => { for (const y of [.4, 1, 2]) assert.equal(fly({ x: 0, y, z: 4 }, { x: 1, z: -4.5 }, 'lob').net, null); for (const l in LEVEL) for (const k in FOES) assert.ok(tune(l, k).speed > 2); });

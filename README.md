@@ -1,0 +1,45 @@
+# BulTang
+
+A 3D kampung badminton game for the phone browser. Play a quick match, enter the 17 Agustus tournament, or play a friend online with a 4-letter code.
+
+## Run it
+
+```
+npm install
+npm start          # http://localhost:8080
+npm test
+```
+
+There is no build step. Edit the files in `public/` and restart the server.
+
+## How it fits together
+
+| Path | What it does |
+| --- | --- |
+| `public/index.html` | All screens and styling |
+| `public/game.js` | Scenes, controls, scoring, tournament, online flow |
+| `public/logic.js` | Shuttle flight, shots, opponents and difficulty |
+| `public/rig.js`, `kit.js`, `crowd.js` | Characters, court, audience |
+| `public/sound.js` | Effects and the three songs, generated in the browser |
+| `public/online.js` | Online play. Uses the match server here, or claude.ai's live rooms when opened there |
+| `server/index.js` | Serves the game and passes messages between two players |
+
+## The match server
+
+- Players who enter the same code are put in one room over a WebSocket at `/ws`.
+- Nothing is saved: no accounts, no database. A room disappears when its players leave.
+- A player who loses signal has 20 seconds to get the same seat back.
+- It limits message size, message rate, connections per address and number of rooms, and only accepts connections from its own page.
+- `/health` returns the number of rooms and players.
+- Rooms live in memory, so run **one** copy. Restarting it ends matches in progress.
+
+Settings: `PORT` (default 8080) and `PUBLIC_URL` (used in the preview when the link is shared).
+
+## Deploy to the VPS
+
+1. Push to `main`. GitHub tests the code and publishes `ghcr.io/indrakrona/bultang:main`.
+2. Point the domain's A record at the VPS.
+3. In Hostinger Docker Manager, create a project named `bultang` from `docker-compose.yml` with `DOMAIN=<your domain>`. Traefik issues the certificate.
+4. To ship a new version, push, wait for the build, then update the project.
+
+The server must be able to pull the image, so either the package is public or the VPS is signed in to ghcr.io.

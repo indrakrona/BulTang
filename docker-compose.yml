@@ -1,0 +1,25 @@
+# BulTang on the Hostinger VPS (Docker Manager, behind the existing Traefik project).
+# The image is built by .github/workflows/build.yml on every push to main.
+# Set DOMAIN. Nothing is stored, so there is no volume and nothing to back up.
+services:
+  web:
+    image: ghcr.io/indrakrona/bultang:${IMAGE_TAG:-main}
+    pull_policy: always
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+    environment:
+      PUBLIC_URL: https://${DOMAIN}
+      DEPLOY_REV: ${DEPLOY_REV:-0}
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.bultang.rule: Host(`${DOMAIN}`)
+      traefik.http.routers.bultang.entrypoints: websecure
+      traefik.http.routers.bultang.tls.certresolver: letsencrypt
+      traefik.http.services.bultang.loadbalancer.server.port: "8080"
