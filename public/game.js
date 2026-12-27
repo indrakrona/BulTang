@@ -1,6 +1,6 @@
 // BulTang: scenes, controls and match flow. Rules live in logic.js, characters in rig.js, the kampung in kit.js.
 import { T, C, M, mesh, world, shuttle, ball, trophy, detail } from './kit.js';
-import { Rig, weld, cyclist } from './rig.js';
+import { Rig, weld, cyclist, greengrocer } from './rig.js';
 import { LOOK } from './foes.js';
 import { COURT, WIND_PUSH, fly, meet, playerShot, LEVEL, FOES, TOUR, tune, rtMisses, rtShot, trickShot, trickMeet, mirror, turn, rebuild, newWind } from './logic.js';
 import { audience } from './crowd.js';
@@ -71,8 +71,8 @@ const TR = 16, trail = new T.InstancedMesh(new T.SphereGeometry(.05, 8, 6), new 
 const CN = 110, conf = new T.InstancedMesh(new T.PlaneGeometry(.075, .12), new T.MeshBasicMaterial({ side: T.DoubleSide }), CN), confAt = []; conf.frustumCulled = false;
 for (let i = 0; i < CN; i++) { conf.setColorAt(i, new T.Color([C.red, C.white, C.yellow, C.mint, C.blue][i % 5])); confAt.push({ x: Math.random() * 5 - 2.5, y: Math.random() * 4, z: .6 + Math.random() * 3.6, r: Math.random() * 6, s: .6 + Math.random() * .7 }); }
 const bike = cyclist(); bike.g.scale.setScalar(1.12);
-const tot = new Rig('balita', { noRacket: 1, headScale: 1.22 }); tot.g.scale.setScalar(.76); const toy = ball(.2);
-scene.add(stands, podium, cup, cock, mark, blob, ring, trail, conf, bike.g, tot.g, toy);
+const cart = greengrocer(); const tot = new Rig('balita', { noRacket: 1, headScale: 1.22 }); tot.g.scale.setScalar(.76); const toy = ball(.2);
+scene.add(stands, podium, cup, cock, mark, blob, ring, trail, conf, bike.g, cart.g, tot.g, toy);
 
 // sparks, a shock ring and the stars around a dizzy head
 const SN = 64, sparks = new T.InstancedMesh(new T.SphereGeometry(.05, 6, 5), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), SN), sparkAt = Array.from({ length: SN }, () => ({ life: 0 })); sparks.frustumCulled = false;
@@ -107,7 +107,7 @@ function show(name) {
   const V = (o, on) => { o.visible = on; };
   built[here].g.visible = view !== 'over'; scene.background = view === 'over' ? poster(S.score[0] > S.score[1]) : night; // results are a poster: rays and a big moon
   moon.forEach(m => { m.visible = view !== 'over' && !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
-  for (const o of [mark, ring, blob, trail, bike.g, tot.g, toy]) V(o, false); V(cock, view === 'title');
+  for (const o of [mark, ring, blob, trail, bike.g, cart.g, tot.g, toy]) V(o, false); V(cock, view === 'title');
   const put = (r, x, y, z, yaw, mode) => { r.g.visible = true; r.g.position.set(x, y, z); r.g.rotation.set(0, yaw, 0); r.run = 0; r.sw = null; r.look = { x: 0, y: 0 }; r.stand(mode); r.snap(); };
   for (const k in rigs) rigs[k].g.visible = false;
   if (view === 'title') { put(rigs.sari, .42, .62, 2.9, -.12, 'smashy'); rigs.sari.g.rotation.z = -.08; put(rigs.raka, -.78, 0, 2, .22, 'ready'); cock.position.set(-.62, 2.45, 3.2); cock.rotation.set(.5, 0, -1); }
@@ -145,7 +145,8 @@ function cupScreen() {
 }
 
 /* ---------- match ---------- */
-const S = { score: [0, 0], server: 0, wind: 0, phase: 'idle', t: 0, rally: 0, best: 0, points: 0, gaya: 0, tricks: 0, to: 7, sinceKid: 0, nextKid: Math.random() < .5 ? 'bike' : 'tot' };
+const KIDS = ['bike', 'tot', 'sayur']; // who may cross the court, in turn
+const S = { score: [0, 0], server: 0, wind: 0, phase: 'idle', t: 0, rally: 0, best: 0, points: 0, gaya: 0, tricks: 0, to: 7, sinceKid: 0, nextKid: KIDS[Math.random() * 3 | 0] };
 const me = { x: 0, z: 3.2 }, foe = { x: 0, z: -3.2 };
 let f = null, ft = 0, mine = null, his = null, shot = null, coach = 0, kid = null, slow = 1, slowTo = 1, slowFor = 0, msgT = 0, tipT = 0, after = null, dead = null, tr = null, close = 0, hops = 0, verdict = null, held0 = 0;
 const learned = () => coach >= 3;
@@ -158,7 +159,7 @@ function start(keep) {
   rigs[who].g.visible = rt.g.visible = true; if (mode !== 'net') ready(); else S.phase = 'idle';
 }
 function paint() { for (const [id, v] of [['s-me', S.score[0]], ['s-rt', S.score[1]]]) { const e = $(id), up = v > Number(e.textContent); e.classList.remove('naik'); if (up) { void e.offsetWidth; e.classList.add('naik'); } e.textContent = v; } $('serve-me').hidden = S.server !== 0; $('serve-rt').hidden = S.server !== 1; }
-function say(t, tone = '') { const m = $('msg'); J('msg', t); m.className = 'judul'; void m.offsetWidth; m.className = 'judul show ' + tone; msgT = tone === 'mega' ? 1.5 : 1.15; }
+function say(t, tone = '') { const m = $('msg'); J('msg', t); m.className = 'judul'; void m.offsetWidth; m.className = 'judul show ' + tone + (t.length > 14 ? ' panjang' : ''); msgT = tone === 'mega' ? 1.5 : 1.15; }
 function gaya(v) { const was = S.gaya; S.gaya = clamp(v, 0, 1); $('g-bar').style.width = S.gaya * 100 + '%'; $('gaya').classList.toggle('full', S.gaya >= 1); if (S.gaya >= 1 && was < 1) { play.ting(); $('live').textContent = 'Gaya penuh'; if ((gaya.told = (gaya.told || 0) + 1) < 3) tip('Gaya penuh! Pukulan berikutnya jadi jurus', 2.6); } }
 function tip(t, hold = 2.4) { const m = $('tip'); if (m.textContent !== t) m.textContent = t; m.classList.add('show'); tipT = hold; }
 function ready(w0) {
@@ -277,7 +278,7 @@ function take(e) { // true when dealt with, false to try again next frame
   if (e.t === 'rdy' && !link.host) { if (Object.hasOwn(PLACES, e.pl)) dress(e.pl); if (screen !== 'play') start(); S.score = [whole(e.sc?.[1], 21), whole(e.sc?.[0], 21)]; S.points = S.score[0] + S.score[1]; S.server = e.sv === 1 ? 0 : 1; ready(-clamp(Number(e.w) || 0, -1.2, 1.2) || 0); return true; }
   if (e.t === 'over' && !link.host) { S.score = [whole(e.sc?.[1], 21), whole(e.sc?.[0], 21)]; finish(); return true; }
   if (screen !== 'play') return true;
-  if (e.t === 'kid') { kidIn(e.k === 'bike' ? 'bike' : 'tot', e.sg === 1 ? -1 : 1, Number(e.s) || 1); return true; }
+  if (e.t === 'kid') { kidIn(KIDS.includes(e.k) ? e.k : 'tot', e.sg === 1 ? -1 : 1, Number(e.s) || 1); return true; }
   if (S.phase === 'trick') return false;
   if (e.t === 'hit' && (mineOut || serveIn)) { side(e.b); const nf = mirror(rebuild(e.a)); nf.q = 'good'; foe.sw = { t: 0, y: clamp(nf.at(0).y, .4, 2.3), jump: nf.type === 'smash' }; if (f?.trick && mineOut) { say('Kok bisa?!'); play.ooh(); moon[0].scale.setScalar(1); } launch(nf, nf.type === 'smash' ? 'smash' : 'hit'); if (serveIn) maybeKid(); }
   else if (e.t === 'trk' && mineOut) { side(e.b); const p = turn({ x: clamp(Number(e.p?.x) || 0, -4, 4), y: clamp(Number(e.p?.y) || 1, .1, 4), z: clamp(Number(e.p?.z) || 3, 0, 7) }); trick(-1, SHOW[e.k] ? e.k : 'smash', p, clamp(Number(e.aim) || 0, -1, 1), clamp(Number(e.rv) || 0, 0, 1)); }
@@ -287,12 +288,17 @@ function take(e) { // true when dealt with, false to try again next frame
 }
 
 /* ---------- kids on the court ---------- */
-function maybeKid() { if (!CMS.kids || mode === 'net' && !link?.host) return; if (!kid && S.points >= (learned() ? 1 : 2) && (S.sinceKid >= 2 || !maybeKid.seen)) { const k = S.nextKid, sg = mode === 'net' && Math.random() < .5 ? -1 : 1, s = 1 + Math.random() * 1e6 | 0; S.nextKid = k === 'bike' ? 'tot' : 'bike'; S.sinceKid = 0; maybeKid.seen = true; if (mode === 'net') link.send({ t: 'kid', k, sg, s }); kidIn(k, sg, s); } }
-function kidIn(kind, sg, seed) { let a = seed >>> 0; const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; const b = kind === 'bike'; kid = { kind, sg, rnd, t: -1.2, x: -4.7, z: 2.05, ph: 'go', pt: 0, next: 1 + rnd() }; b ? play.bell() : play.giggle(); $('banner').textContent = b ? 'Sepeda lewat!' : 'Awas bocil!'; $('banner').classList.add('show'); setTimeout(() => $('banner').classList.remove('show'), 2300); tip(b ? 'Lob tinggi lewat sepedanya' : 'Lob tinggi, jangan kena bocil', 2.6); $('live').textContent = $('banner').textContent; }
+function maybeKid() { if (!CMS.kids || mode === 'net' && !link?.host) return; if (!kid && S.points >= (learned() ? 1 : 2) && (S.sinceKid >= 2 || !maybeKid.seen)) { const k = S.nextKid, sg = mode === 'net' && Math.random() < .5 ? -1 : 1, s = 1 + Math.random() * 1e6 | 0; S.nextKid = KIDS[(KIDS.indexOf(k) + 1) % 3]; S.sinceKid = 0; maybeKid.seen = true; if (mode === 'net') link.send({ t: 'kid', k, sg, s }); kidIn(k, sg, s); } }
+function kidIn(kind, sg, seed) { let a = seed >>> 0; const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; const [sound, title, hint] = { bike: ['bell', 'Sepeda lewat!', 'Lob tinggi lewat sepedanya'], tot: ['giggle', 'Awas bocil!', 'Lob tinggi, jangan kena bocil'], sayur: ['sayur', 'Tukang sayur lewat!', 'Lob tinggi lewat gerobaknya'] }[kind]; kid = { kind, sg, rnd, t: -1.2, x: -4.7, z: 2.05, ph: 'go', pt: 0, next: 1 + rnd() }; play[sound](); $('banner').textContent = title; $('banner').classList.add('show'); setTimeout(() => $('banner').classList.remove('show'), 2300); tip(hint, 2.6); $('live').textContent = $('banner').textContent; }
 const place = (o, k, s) => { o.position.set(k.x * k.sg, 0, k.z * k.sg); o.scale.setScalar(s * (k.sg > 0 ? 1 : clamp((3.4 - Math.abs(k.x)) / .5, .01, 1))); }; // on the far side they pop out of a doorway
 function kidStep(dt) {
-  const k = kid; if (!k) return; k.t += dt; const b = k.kind === 'bike'; bike.g.visible = b && k.t > 0; tot.g.visible = toy.visible = !b && k.t > 0; if (k.t < 0) return;
+  const k = kid; if (!k) return; k.t += dt; const b = k.kind === 'bike', v = k.kind === 'sayur'; bike.g.visible = b && k.t > 0; cart.g.visible = v && k.t > 0; tot.g.visible = toy.visible = !b && !v && k.t > 0; if (k.t < 0) return;
   if (b) { const sp = 2.7; k.x += sp * dt; k.z = 2.05 - (k.x + 4.7) * .064; place(bike.g, k, 1.12); bike.g.rotation.set(0, Math.PI / 2 + .06 + (k.sg < 0 ? Math.PI : 0), Math.sin(k.t * 5) * .03); bike.step(dt, sp); bike.r.look.y = -.75 + Math.sin(k.t * 2) * .2; k.h = 2; if (k.x > 5) kid = null; }
+  else if (v) { // he stops once near the middle to call out, then pushes on
+    if (k.ph === 'go' && !k.n && k.x > -.9 + k.next * .5) { k.n = 1; k.ph = 'call'; k.pt = 0; play.sayur(); } if (k.ph === 'call' && (k.pt += dt) > 1.5) k.ph = 'go';
+    k.v = (k.v ?? 1.9) + ((k.ph === 'call' ? 0 : 1.9) - (k.v ?? 1.9)) * Math.min(1, dt * 7); k.x += k.v * dt; k.z = 2.05 - (k.x + 4.7) * .064; place(cart.g, k, 1); if (k.sg < 0) cart.g.scale.setScalar(clamp((2.9 - Math.abs(k.x)) / .6, .01, 1));
+    cart.g.rotation.set(0, Math.PI / 2 + .064 + (k.sg < 0 ? Math.PI : 0), Math.sin(k.t * 9) * .008 * k.v); cart.r.look.y = k.ph === 'call' ? -1.1 : -.6; cart.step(dt, k.v, k.ph === 'call'); if (k.x > 5.9) kid = null;
+  }
   else {
     k.pt += dt; const near = Math.abs(k.x) < 2.2;
     if (k.ph === 'go' && k.pt > k.next && near && (k.n || 0) < 3) { k.n = (k.n || 0) + 1; k.pt = 0; k.ph = ['sit', 'stop', 'back'][k.rnd() * 3 | 0]; k.next = k.ph === 'sit' ? 1.7 : k.ph === 'stop' ? .9 : .8; if (k.ph === 'sit') play.giggle(); }
@@ -302,14 +308,15 @@ function kidStep(dt) {
     const yaw = d > 0 ? 1.15 : d < 0 ? -1.15 : k.ph === 'sit' ? .1 : .5; k.yaw = (k.yaw ?? 1.15) + (yaw - (k.yaw ?? 1.15)) * Math.min(1, dt * 9);
     place(tot.g, k, .76); tot.g.rotation.y = k.yaw + (k.sg < 0 ? Math.PI : 0); tot.run = Math.abs(sp) * 1.5; tot.stand(k.ph === 'sit' ? 'sit' : 'toddle'); tot.update(dt); k.h = k.ph === 'sit' ? 1 : 1.42; if (k.x > 4.8) kid = null;
   }
-  if (!kid) bike.g.visible = tot.g.visible = toy.visible = false;
+  if (!kid) bike.g.visible = cart.g.visible = tot.g.visible = toy.visible = false;
 }
 function kidHit(p) {
   if (!kid || kid.t < 0 || S.phase !== 'rally' || f.trick || (mode === 'net' && f.by === 0)) return false;
-  if (Math.abs(p.x - kid.x * kid.sg) > (kid.kind === 'bike' ? .6 : .38) || Math.abs(p.z - kid.z * kid.sg) > .4 || p.y > kid.h) return false;
+  if (kid.kind === 'sayur') { const d = (p.x - kid.x * kid.sg) * kid.sg; if (d < -1.2 || d > 1.1 || Math.abs(p.z - kid.z * kid.sg) > .42 || p.y > (d < -.6 ? 1.75 : 2.05)) return false; }
+  else if (Math.abs(p.x - kid.x * kid.sg) > (kid.kind === 'bike' ? .6 : .38) || Math.abs(p.z - kid.z * kid.sg) > .4 || p.y > kid.h) return false;
   if (mode === 'net') link?.send({ t: 'let' }); replay(p); return true;
 }
-function replay(p) { S.phase = 'let'; S.t = 0; play.boing(); play.giggle(); say('Kena bocil, ulang!'); mine = his = shot = null; dead = { ...p, vx: (Math.random() - .5) * 1.4, vy: 2.6, vz: f.by ? -1 : 1.2 }; }
+function replay(p) { S.phase = 'let'; S.t = 0; if (kid?.kind === 'sayur') { play.plop(); cart.bump(); say('Masuk sayur, ulang!'); } else { play.boing(); play.giggle(); say('Kena bocil, ulang!'); } mine = his = shot = null; dead = { ...p, vx: (Math.random() - .5) * 1.4, vy: 2.6, vz: f.by ? -1 : 1.2 }; }
 
 /* ---------- input ---------- */
 let down = null;
@@ -429,7 +436,7 @@ function frame(now) {
   if (resized) { resized = false; size(); }
   R.render(scene, cam);
   // slower phones: draw fewer pixels, then drop the shadows
-  sumT += raw; if (++frames === 45) { const a = sumT / 45; frames = sumT = 0; if (a > .025 && a < .5) { if (++slowN >= 2) { slowN = 0; if (ratio > .95) { ratio = Math.max(.95, ratio * .8); resized = true; } else if (key.castShadow) { key.castShadow = false; for (const r of [...Object.values(rigs), tot, bike]) { const d = disc(0, .42, 0x05251a, .38); d.position.y = .024; r.g.add(d); } } } } else slowN = 0; }
+  sumT += raw; if (++frames === 45) { const a = sumT / 45; frames = sumT = 0; if (a > .025 && a < .5) { if (++slowN >= 2) { slowN = 0; if (ratio > .95) { ratio = Math.max(.95, ratio * .8); resized = true; } else if (key.castShadow) { key.castShadow = false; for (const r of [...Object.values(rigs), tot, bike, cart]) { const d = disc(0, .42, 0x05251a, .38); d.position.y = .024; r.g.add(d); } } } } else slowN = 0; }
 }
 function step(real) {
   if (slowFor > 0) { slowFor -= real; if (slowFor <= 0) slowTo = 1; } if (slowTo === 1) slow += (1 - slow) * Math.min(1, real * 12); const dt = real * (slowTo < 1 ? slowTo : 1);

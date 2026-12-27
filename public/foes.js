@@ -20,6 +20,10 @@ export const LOOK = {
   asep: { skin: 0xa86640, col: 0xc9503a, sleeve: 'full', legs: 0x3d4a3a, shoe: 'sandal', racket: 0xb9d25a, wear(q) { // vegetable seller with a woven hat
     q.cap(.342, 1.42, -.35); stripe(q, 0xf6d9a0, .3); stripe(q, 0xf6d9a0, .18); const st = q.M(0xe0bd72, { roughness: .95 }); q.mesh(new q.T.ConeGeometry(.56, .34, 48), st, [0, .33, -.02], q.H, [-.08, 0, 0]); for (const [r, y] of [[.545, .175], [.4, .265], [.25, .355]]) q.mesh(new q.T.TorusGeometry(r, .012, 8, 48), 0xa87f3a, [0, y, -.02], q.H, [Math.PI / 2 - .08, 0, 0]);
   } },
+  sayur: { skin: 0x8f5a36, col: 0x3f7fb0, sleeve: 'short', legs: 0x4b5560, shoe: 'sandal', stache: 0x1a1412, wear(q) { // Tukang Sayur: not an opponent, he crosses the court with his cart
+    q.cap(.342, 1.4, -.35); const h = q.M(0xff8a1f), t = q.M(0xfff4dc); q.mesh(new q.T.CylinderGeometry(.25, .33, .21, 36), h, [0, .24, -.02], q.H, [-.1, 0, 0]); q.mesh(new q.T.CylinderGeometry(.33, .45, .08, 36), h, [0, .13, -.01], q.H, [-.1, 0, 0]); q.mesh(new q.T.CylinderGeometry(.327, .336, .05, 36), 0xb3241a, [0, .175, -.02], q.H, [-.1, 0, 0]);
+    q.limb(q.g, [-.17, q.b + .48, .06], [-.19, q.b + .16, .25], .05, t); q.limb(q.g, [.17, q.b + .48, .06], [.19, q.b + .22, .245], .05, t); q.limb(q.g, [-.17, q.b + .48, .04], [.17, q.b + .48, -.1], .05, t);
+  } },
   made: { skin: 0xa86a42, col: 0x8a1f35, sleeve: 'short', shorts: 0xf6fbf7, shoe: 'sneaker', tough: 1, racket: 0xffd25e, wear(q) { // Balinese head cloth and a frangipani
     q.cap(.342, 1.45, -.4); stripe(q, 0xffd25e, .1); const w = q.M(0xf6fbf7), band = q.mesh(new q.T.TorusGeometry(.325, .05, 14, 48), w, [0, .15, -.01], q.H, [Math.PI / 2 - .22, 0, 0]); band.scale.z = 1.5; q.cap(.35, .95, -.5, w); for (const [x, r] of [[-.05, .5], [.06, -.35]]) { const c = q.mesh(new q.T.ConeGeometry(.07, .22, 16), w, [x, .37, .2], q.H, [.35, 0, r]); c.scale.z = .5; }
     flower(q, .33, .05, .06, 0xfff3c4);

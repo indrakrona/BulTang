@@ -1,5 +1,5 @@
 // Moving characters. The body and head come from kit.js; arms and legs follow the hands and feet.
-import { T, C, M, mesh, person, racket } from './kit.js';
+import { T, C, M, mesh, limb, tex, person, racket } from './kit.js';
 import { LOOK } from './foes.js';
 const Y = new T.Vector3(0, 1, 0), v = () => new T.Vector3();
 
@@ -168,5 +168,34 @@ export function cyclist() {
     this.a = (this.a || 0) + dt * sp / .31; wheels.forEach(w => { w.rotation.x = this.a; }); const c = this.a * .55;
     r.t += dt; r.arm.L.hand.set(.26, .84, .49); r.arm.R.hand.set(-.26, .84, .49); r.arm.L.pole.set(.9, .1, -.2); r.arm.R.pole.set(-.9, .1, -.2);
     r.leg.L.foot.set(.14, .22 + Math.cos(c) * .13, .12 + Math.sin(c) * .13); r.leg.R.foot.set(-.14, .22 - Math.cos(c) * .13, .12 - Math.sin(c) * .13); r.fit();
+  } };
+}
+
+// Tukang Sayur pushing his vegetable cart. Forward is +z, the middle of cart and man is at 0.
+export function greengrocer() {
+  const g = new T.Group(), c = new T.Group(), wood = M(0x9a6432), leaf = M(0x3fae6b), dark = M(0x1f7a45), Z = .42, ball = (r, m, x, y, z, s) => { const o = mesh(new T.SphereGeometry(r, 12, 9), m, [x, y, z], c); if (s) o.scale.set(...s); return o; };
+  mesh(new T.BoxGeometry(.74, .36, 1.3), 0x17935a, [0, .72, Z], c); for (const y of [.53, .92]) mesh(new T.BoxGeometry(.8, .055, 1.36), wood, [0, y, Z], c);
+  const sign = tex(512, 128, (q, w, h) => { q.fillStyle = '#ffc629'; q.fillRect(0, 0, w, h); q.strokeStyle = '#10243e'; q.lineWidth = 10; q.strokeRect(5, 5, w - 10, h - 10); q.font = '92px "Lilita One"'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#b3241a'; q.fillText('SAYUR', w / 2, h / 2 + 5); });
+  for (const s of [-1, 1]) { mesh(new T.PlaneGeometry(1, .25), new T.MeshStandardMaterial({ map: sign, roughness: .8 }), [s * .376, .725, Z], c, [0, s * Math.PI / 2, 0]).castShadow = false; limb(c, [s * .3, .92, Z - .6], [s * .3, .95, -.52], .026, wood); limb(c, [s * .28, .55, Z + .52], [s * .28, .06, Z + .56], .028, wood); }
+  limb(c, [-.32, .95, -.52], [.32, .95, -.52], .03, wood);
+  // the goods, front to back: cabbages, carrots, aubergines, chillies, corn, greens
+  for (const [x, z] of [[-.2, .92], [.05, .95], [.24, .8]]) { ball(.135, M(0xb9dc7a), x, 1.05, z); ball(.14, leaf, x, 1.01, z, [1.08, .72, 1.08]); }
+  for (let i = 0; i < 6; i++) { const x = -.27 + i * .105; mesh(new T.ConeGeometry(.045, .26, 10), 0xff8a1f, [x, 1.01, .62], c, [1.35, 0, (i % 3 - 1) * .1]); ball(.045, dark, x, 1.04, .47, [.7, .7, 1.4]); }
+  for (let i = 0; i < 4; i++) { const x = -.24 + i * .16; mesh(new T.CapsuleGeometry(.05, .16, 4, 10), 0x6b3f8f, [x, 1.03, .3], c, [1.5, 0, (i % 2 - .5) * .3]); ball(.042, dark, x, 1.04, .42); }
+  for (let i = 0; i < 12; i++) mesh(new T.ConeGeometry(.02, .15, 7), 0xe2332b, [-.29 + i % 6 * .055, .98 + (i / 6 | 0) * .035, .1], c, [1.4, i * 1.1, 0]);
+  for (let i = 0; i < 3; i++) mesh(new T.CapsuleGeometry(.045, .17, 4, 10), C.yellow, [.1 + i * .1, 1.02, .1], c, [1.5, 0, 0]);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .035 + i % 4 * .03; mesh(new T.SphereGeometry(.05, 9, 7), i % 3 ? leaf : dark, [Math.cos(a) * r * 2.1, 1.08 + i % 3 * .05, -.1 + Math.sin(a) * r], c, [.4 * Math.sin(a), 0, .5 * Math.cos(a)]).scale.set(.8, 2.1, .5); }
+  // a striped awning on four posts, with bananas and bags of spice hanging from it
+  for (const x of [-.34, .34]) for (const z of [-.18, 1.02]) limb(c, [x, .92, z], [x, 1.93, z], .018, wood);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) mesh(new T.BoxGeometry(.5, .03, .27), i % 2 ? 0xfff4dc : 0xe2332b, [s * .225, 1.98, -.25 + i * .268], c, [0, 0, -s * .24]);
+  for (const [x, z] of [[-.3, .9], [.3, .2]]) for (let i = 0; i < 6; i++) mesh(new T.CapsuleGeometry(.026, .12, 4, 8), C.yellow, [x + Math.cos(i * 1.05) * .05, 1.74, z + Math.sin(i * 1.05) * .05], c, [Math.sin(i * 1.05) * .35, 0, -Math.cos(i * 1.05) * .35]);
+  for (const [x, z, k] of [[-.31, .32, 0xe2332b], [-.31, .55, 0xfff4dc], [.31, .72, 0xff8a1f]]) { mesh(new T.SphereGeometry(.065, 10, 8), k, [x, 1.7, z], c).scale.y = 1.25; limb(c, [x, 1.76, z], [x, 1.9, z], .008, wood); }
+  weld(c); g.add(c);
+  const wheels = [-1, 1].map(s => { const w = new T.Group(); w.position.set(s * .43, .33, Z - .05); mesh(new T.TorusGeometry(.285, .045, 8, 28), 0x14181c, null, w, [0, Math.PI / 2, 0]); for (let i = 0; i < 4; i++) mesh(new T.CylinderGeometry(.018, .018, .56, 6), 0xffc629, null, w, [i * Math.PI / 4, 0, 0]); mesh(new T.SphereGeometry(.06, 10, 8), 0xe2332b, null, w); weld(w); g.add(w); return w; });
+  const pop = new T.Group(); mesh(new T.SphereGeometry(.13, 12, 9), 0xb9dc7a, null, pop); mesh(new T.SphereGeometry(.135, 12, 9), leaf, [0, -.035, 0], pop).scale.set(1.08, .72, 1.08); weld(pop); g.add(pop);
+  const r = new Rig('sayur', { noRacket: 1 }); r.g.position.set(0, 0, -.92); r.g.scale.setScalar(1.05); g.add(r.g); let up = 9;
+  return { g, r, bump() { up = 0; }, step(dt, sp, call) {
+    this.a = (this.a || 0) + dt * sp / .33; wheels.forEach(w => { w.rotation.x = this.a; }); up += dt; const j = Math.max(0, up * 4.2 - up * up * 4.9 * 1.6); pop.position.set(-.02, 1.06 + j, .72); pop.rotation.x = j * 5;
+    r.run = sp * 1.25; r.stand('ready'); r.update(dt); r.arm.L.hand.set(.27, .93, .37); r.arm.R.hand.set(-.27, .93, .37); if (call) r.arm.R.hand.set(-.2, 1.24, .36); r.arm.L.pole.set(.9, -.5, -.3); r.arm.R.pole.set(-.9, -.5, -.3); r.fit(); // one hand to the mouth when he calls
   } };
 }

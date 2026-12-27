@@ -23,6 +23,8 @@ export const play = {
   tap() { tone(410, .05, { v: .22, type: 'triangle' }); tone(820, .025, { v: .1, type: 'square' }); },
   bell() { for (const a of [0, .16, .5, .66]) { tone(2350, .3, { v: .16, at: a }); tone(3170, .24, { v: .09, at: a }); } },
   giggle() { for (let i = 0; i < 6; i++) tone(760 + (i % 2) * 130 + i * 22, .085, { v: .17, at: i * .115, to: 1000 + i * 25, type: 'triangle' }); },
+  sayur() { for (const a of [0, .13, .26]) tone(880, .06, { v: .22, at: a, to: 640, type: 'triangle' }); for (const [f, to, len, at] of [[290, 390, .24, .5], [390, 370, .42, .74], [290, 440, .24, 1.3], [440, 330, .75, 1.54]]) for (const [m, v] of [[1, .1], [2, .06], [3, .025]]) tone(f * m, len, { v, at, to: to * m, type: 'triangle' }); }, // knocks on the cart, then "yuuur, sayuuur"
+  plop() { tone(420, .12, { v: .3, to: 150 }); noise(.16, 2600, .16, { at: .03, to: 900 }); },
   boing() { tone(260, .28, { v: .3, to: 620 }); },
   win() { [523, 659, 784].forEach((f, i) => tone(f, .16, { v: .2, at: i * .08, type: 'triangle' })); crowd(.5); },
   lose() { [392, 330].forEach((f, i) => tone(f, .2, { v: .17, at: i * .13, type: 'triangle' })); },
