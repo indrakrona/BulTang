@@ -3,8 +3,8 @@
 import { T, C, M, mesh, limb, tex, glow, floor, string, kampung, house, palm, plant } from './kit.js';
 
 // The minimarket's sponsor. Put the sponsor's own files in this folder and name them here:
-// sign: the logo board (about 2.2 to 1). band: the coloured strip along the shop front (about 11 to 1). Without them the shop stays plain.
-export const SPONSOR = { name: 'Indomaret', sign: null, band: null };
+// sign: the logo board (2.86 to 1, used exactly as supplied). band: the coloured strip along the shop front (stretched sideways). Without them the shop stays plain.
+export const SPONSOR = { name: 'Indomaret', sign: 'sponsor-sign.webp', band: 'sponsor-band.webp' };
 const artwork = (file, o) => { o.userData.late = 1; if (file) new T.TextureLoader().load(file, t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; o.material.map = t; o.material.needsUpdate = true; }); return o; };
 
 const lit = (c, k = 1) => M(c, { emissive: c, emissiveIntensity: k }), box = (p, w, h, d, m, x, y, z, r) => mesh(new T.BoxGeometry(w, h, d), m, [x, y, z], p, r), light = (p, c, s, op, x, y, z) => { const g = glow(c, s, op); g.position.set(x, y, z); p.add(g); };
@@ -25,8 +25,8 @@ function minimarket(s) {
   const jug = M(0x3f8fd0, { roughness: .3 }); for (let i = 0; i < 9; i++) { mesh(new T.CylinderGeometry(.17, .17, .38, 16), jug, [-5.1 + i * .47, .33, -.55], g); mesh(new T.CylinderGeometry(.06, .13, .11, 12), jug, [-5.1 + i * .47, .57, -.55], g); } // water jugs behind the glass
   for (const m of [-1, 1]) { for (const x of [.55, 1.85, 3.15, 4.45, 5.75]) box(g, .07, 2.75, .08, dark, m * x, 1.5, 0); box(g, 5.25, .09, .09, dark, m * 3.15, 2.86, 0); box(g, 5.25, .05, .06, dark, m * 3.15, 2.1, 0); box(g, 5.3, .22, .22, 0xa9b0b2, m * 3.15, 3.02, .05); }
   // the shop front: a long band with the name board in the middle, lamps on arms above it
-  box(g, 13, 1.12, .3, 0x127a80, 0, 3.78, .5); if (SPONSOR.band) artwork(SPONSOR.band, panel(g, 12.96, 1.08, null, 0, 3.78, .66)); else box(g, 13.02, .1, .32, lit(0xffb25e, .8), 0, 3.27, .5);
-  box(g, 2.86, 1.34, .12, 0xf6fbf7, 0, 3.8, .7); const board = letters(1100, 500, (c, w, h) => { c.fillStyle = '#F6FBF7'; c.fillRect(0, 0, w, h); word(c, SPONSOR.name, w / 2, h / 2 + 8, 172, '#17324D'); }); artwork(SPONSOR.sign, panel(g, 2.74, 1.22, board, 0, 3.8, .77));
+  box(g, 13, 1.12, .3, 0xf6fbf7, 0, 3.78, .5); if (SPONSOR.band) artwork(SPONSOR.band, panel(g, 12.96, 1.08, null, 0, 3.78, .66)); else box(g, 13.02, .1, .32, lit(0xffb25e, .8), 0, 3.27, .5);
+  box(g, 3.62, 1.34, .12, 0xffffff, 0, 3.8, .7); const board = letters(1280, 448, (c, w, h) => { c.fillStyle = '#F6FBF7'; c.fillRect(0, 0, w, h); word(c, SPONSOR.name, w / 2, h / 2 + 8, 172, '#17324D'); }); artwork(SPONSOR.sign, panel(g, 3.541, 1.24, board, 0, 3.8, .77));
   for (const x of [-5.2, -2.6, 2.6, 5.2]) { for (const d of [-.6, .6]) limb(g, [x + d, 4.34, .5], [x + d, 4.62, 1], .02, dark); box(g, 1.5, .09, .14, metal, x, 4.64, 1.02); box(g, 1.4, .03, .1, lit(0xfff6dc, 1.6), x, 4.59, 1.02).castShadow = false; light(g, 0xfff0c8, 2.6, .34, x, 4.4, 1); }
   const can = new T.Group(); can.position.set(0, 3.2, .35); can.rotation.x = .1; g.add(can); box(can, 12.6, .04, 1.3, 0xb7bdbd, 0, 0, .65); for (let i = 0; i < 42; i++) box(can, .1, .05, 1.3, 0xcfd5d4, -6.2 + i * .302, .02, .65); // corrugated canopy
   // hanging banners, in the game's own words
@@ -39,7 +39,7 @@ function minimarket(s) {
   box(s, 1.5, .8, .7, 0xf6fbf7, 3.95, .45, -8.7); box(s, 1.42, .06, .62, lit(0x9fdcf0, .5), 3.95, .87, -8.7); for (let i = 0; i < 4; i++) mesh(new T.SphereGeometry(.13, 14, 10), [C.red, C.yellow, 0xd9487d, C.mint][i], [3.45 + i * .33, .5, -8.36], s).scale.z = .3;
   // bakso cart
   const k = new T.Group(); k.position.set(-3.95, 0, -4.4); k.rotation.y = .9; s.add(k); box(k, 1.6, .75, .8, 0x2b9c6c, 0, .85, 0); box(k, 1.66, .06, .86, 0xe0bd72, 0, 1.25, 0); box(k, .9, .55, .5, lit(0xffe9b8, .7), -.25, 1.56, 0); for (const x of [-.72, .72]) for (const z of [-.34, .34]) limb(k, [x, 1.2, z], [x, 2.15, z], .025, M(0xe9efe6)); box(k, 1.9, .08, 1.1, C.red, 0, 2.2, 0); mesh(new T.CylinderGeometry(.21, .19, .3, 22), M(0xc8d2d4, { metalness: .4, roughness: .3 }), [.45, 1.42, 0], k); for (const x of [-.5, .5]) mesh(new T.TorusGeometry(.28, .05, 10, 26), 0x14181c, [x, .33, .42], k); light(k, 0xffc060, 2.4, .4, 0, 1.75, .3);
-  for (const [x, z] of [[3.9, -4.1], [4.3, 4.4]]) { mesh(new T.CylinderGeometry(.5, .5, .05, 26), C.yellow, [x, .72, z], s); limb(s, [x, 0, z], [x, .7, z], .05, M(0xe9efe6)); limb(s, [x, .7, z], [x, 2.2, z], .025, M(0xe9efe6)); mesh(new T.ConeGeometry(1.1, .45, 8), 0x127a80, [x, 2.3, z], s); }
+  for (const [x, z] of [[3.9, -4.1], [4.3, 4.4]]) { mesh(new T.CylinderGeometry(.5, .5, .05, 26), C.yellow, [x, .72, z], s); limb(s, [x, 0, z], [x, .7, z], .05, M(0xe9efe6)); limb(s, [x, .7, z], [x, 2.2, z], .025, M(0xe9efe6)); mesh(new T.ConeGeometry(1.1, .45, 8), z < 0 ? 0xd61627 : 0x006ab4, [x, 2.3, z], s); }
   for (const [x, z] of [[-3.7, 3.7], [3.75, -.1], [-3.7, -.2], [5.5, -6.8], [-5.5, -7]]) { mesh(new T.CylinderGeometry(.07, .09, .1, 12), 0x23424c, [x, .05, z], s); limb(s, [x, 0, z], [x, 4.3, z], .045, M(0x23424c)); const h = x > 0 ? -1 : 1; limb(s, [x, 4.3, z], [x + h * .6, 4.45, z], .035, M(0x23424c)); const b = new T.Mesh(new T.SphereGeometry(.12, 14, 10), new T.MeshBasicMaterial({ color: 0xfff1cf, toneMapped: false })); b.position.set(x + h * .6, 4.36, z); s.add(b); light(s, 0xffe2a0, 1.9, .6, x + h * .6, 4.36, z); }
   for (const [x, z, k2] of [[-3.3, 3.3, 1], [3.3, .6, .9], [3.3, -3.3, 1], [-3.2, -6.3, 1], [2.9, -8.6, .9], [-2.9, -8.6, .9]]) plant(s, x, z, k2);
   house(s, -1, -2.4, { x: 7.2, w: 5, c: 0xd98a7a, c2: 0xa85a4c, roof: C.roof, door: C.navy }); house(s, 1, -2.4, { x: 7.2, w: 5, c: 0x7fb7a0, c2: 0x4a8069, roof: 0xa83b22, door: 0x8a4b1f }); house(s, -1, 4.6, { x: 7.2, w: 5, c: 0xe8c27a, c2: 0xb98a45, roof: 0xa83b22, door: 0x2b7fb8 }); house(s, 1, 4.6, { x: 7.2, w: 5, c: 0x6f9fc0, c2: 0x44708e, roof: C.roof, door: 0xa83b22 });

@@ -13,8 +13,8 @@ export const LOOK = {
     bib(q, 0x2b9c6c); q.cap(.342, 1.4, -.3); const h = q.M(0x2b9c6c); q.mesh(new q.T.CylinderGeometry(.27, .325, .2, 40), h, [0, .23, -.02], q.H, [-.08, 0, 0]); q.mesh(new q.T.CylinderGeometry(.33, .43, .07, 40), h, [0, .13, -.01], q.H, [-.08, 0, 0]);
     const t = q.M(0xffd25e); q.limb(q.g, [-.17, q.b + .48, .06], [-.2, q.b + .2, .24], .045, t); q.limb(q.g, [.17, q.b + .48, .06], [.2, q.b + .24, .235], .045, t); q.limb(q.g, [-.17, q.b + .48, .04], [.17, q.b + .48, -.1], .045, t);
   } },
-  susi: { skin: 0xc98c60, col: 0x16888c, sleeve: 'short', legs: 0x22313a, shoe: 'sneaker', fem: 1, lips: 0xc23a48, racket: 0xf59a3c, wear(q) { // minimarket cashier
-    collar(q, 0xf59a3c); q.mesh(new q.T.BoxGeometry(.12, .05, .02), 0xf6fbf7, [.11, q.b + .3, .213], q.g, [-.1, .3, 0]); bob(q, 0x1f1411); const v = q.M(0xf59a3c); q.mesh(new q.T.CylinderGeometry(.337, .345, .075, 48, 1, true), q.M(0xf59a3c, { side: 2 }), [0, .15, -.01], q.H, [-.12, 0, 0]); q.mesh(new q.T.CylinderGeometry(.34, .34, .02, 40, 1, false, -1.1, 2.2), v, [0, .16, .1], q.H, [.2, 0, 0]);
+  susi: { skin: 0xc98c60, col: 0x006ab4, sleeve: 'short', legs: 0x22313a, shoe: 'sneaker', fem: 1, lips: 0xc23a48, racket: 0xfecf22, wear(q) { // minimarket cashier
+    collar(q, 0xd61627); stripe(q, 0xfecf22, .12); q.mesh(new q.T.BoxGeometry(.12, .05, .02), 0xf6fbf7, [.11, q.b + .3, .213], q.g, [-.1, .3, 0]); bob(q, 0x1f1411); const v = q.M(0xd61627); q.mesh(new q.T.CylinderGeometry(.337, .345, .075, 48, 1, true), q.M(0xd61627, { side: 2 }), [0, .15, -.01], q.H, [-.12, 0, 0]); q.mesh(new q.T.CylinderGeometry(.34, .34, .02, 40, 1, false, -1.1, 2.2), v, [0, .16, .1], q.H, [.2, 0, 0]);
   } },
   siti: { skin: 0xd09a70, col: 0x6d56c4, sleeve: 'full', legs: 0x2a2f55, shoe: 'sneaker', fem: 1, veil: 0xffc2cf, lips: 0xc84a5a, racket: 0xffc2cf, wear(q) { stripe(q, 0xffc2cf, .12); } },
   asep: { skin: 0xa86640, col: 0xc9503a, sleeve: 'full', legs: 0x3d4a3a, shoe: 'sandal', racket: 0xb9d25a, wear(q) { // vegetable seller with a woven hat
