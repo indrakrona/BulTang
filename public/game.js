@@ -51,7 +51,7 @@ let rt = rigs.rt;
 for (const k in rigs) scene.add(rigs[k].g);
 for (const k in FOES) rigs[k].g.scale.setScalar(k === 'ningsih' || k === 'jamu' || LOOK[k]?.fem ? 1.03 : 1.08);
 function setFoe(k, friend, s = level) { fk = friend ? 'friend' : k; rt = rigs[friend ? friend.av + '2' : k]; FN = friend ? friend.name : FOES[k].short; LV = friend ? { ...LEVEL.sedang, speed: 4.4 } : tune(s, k); }
-let spot = PLACES[store.get('place')] ? store.get('place') : 'gang'; dress(spot); // the player's own choice; the competition picks its own
+let spot = PLACES[store.get('place')] ? store.get('place') : 'gang'; dress('gang'); // spot: the player's own choice; the competition picks its own
 
 const stands = new T.Group(); for (const [x, c] of [[-.7, C.blue], [.7, C.yellow]]) { mesh(new T.CylinderGeometry(.55, .6, .14, 40), C.white, [x, .07, 2.6], stands); mesh(new T.CylinderGeometry(.56, .56, .03, 40), c, [x, .13, 2.6], stands); } weld(stands);
 const podium = new T.Group(); mesh(new T.CylinderGeometry(.68, .76, .5, 48), C.white, [0, .25, 2.6], podium); mesh(new T.CylinderGeometry(.69, .69, .06, 48), C.yellow, [0, .49, 2.6], podium); weld(podium);
@@ -89,7 +89,7 @@ addEventListener('resize', size);
 let who = store.get('who') === 'raka' ? 'raka' : 'sari', screen = 'title', quiet = store.get('quiet') === '1', paused = false;
 mute(quiet);
 function show(name) {
-  screen = name; document.body.dataset.screen = name; if (name === 'title' || name === 'pick') dress(spot); view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
+  screen = name; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); // home is always the alley view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
   const V = (o, on) => { o.visible = on; };
   built[here].g.children.forEach(o => { if (o.userData.late === 'over') o.visible = view !== 'over'; }); // keep the result easy to read
   moon.forEach(m => { m.visible = !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
