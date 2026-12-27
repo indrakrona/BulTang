@@ -100,15 +100,44 @@ export const LEVEL = {
 };
 // The neighbours. Each bends the chosen level their own way. moves: the special shots they know.
 export const FOES = {
-  satpam: { name: 'Bang Satpam', short: 'Satpam', line: 'Smash keras, lari pelan', stars: 1, moves: { smash: 'Smash pentungan!' }, mod: { speed: .87, miss: .02, smash: .2, drop: -.12, v: 3, trick: 0 } },
-  jamu: { name: 'Mbak Jamu', short: 'Mbak Jamu', line: 'Drop shot licik', stars: 2, moves: { net: 'Drop jamu pahit!' }, mod: { speed: .95, miss: .01, smash: -.05, drop: .26, v: -1, trick: .05 } },
-  rt: { name: 'Pak RT', short: 'Pak RT', line: 'Lob tinggi, sabar', stars: 3, moves: { smash: 'Smash sarung!' }, mod: { speed: 1, miss: 0, smash: 0, drop: 0, v: 0, trick: 0 } },
-  ningsih: { name: 'Bu Ningsih', short: 'Bu Ningsih', line: 'Belum pernah kalah', stars: 4, moves: { smash: 'Smash daster!', moon: 'Lob arisan!', net: 'Drop kerupuk!' }, mod: { speed: 1.09, miss: -.02, smash: .06, drop: .04, v: 1, trick: .1 } },
+  satpam: { name: 'Bang Satpam', short: 'Satpam', line: 'Smash keras, lari pelan', stars: 1, bg: '#22597F', moves: { smash: 'Smash pentungan!' }, mod: { speed: .87, miss: .02, smash: .2, drop: -.12, v: 3, trick: 0 } },
+  komar: { name: 'Pak Komar', short: 'Pak Komar', line: 'Tukang parkir. Terus, terus, op!', stars: 1, bg: '#8A4A1C', moves: { moon: 'Lob mundur dikit!' }, mod: { speed: .9, miss: .015, smash: -.03, drop: 0, v: 0, trick: .02 } },
+  jamu: { name: 'Mbak Jamu', short: 'Mbak Jamu', line: 'Drop shot licik', stars: 2, bg: '#1B6A72', moves: { net: 'Drop jamu pahit!' }, mod: { speed: .95, miss: .01, smash: -.05, drop: .26, v: -1, trick: .05 } },
+  susi: { name: 'Mba Susi', short: 'Mba Susi', line: 'Kasir. Balikannya cepat dan rapi', stars: 2, bg: '#0F5F66', moves: { net: 'Drop kembalian!' }, mod: { speed: 1.03, miss: 0, smash: -.05, drop: .08, v: -1, trick: .02 } },
+  taufik: { name: 'Om Taufik', short: 'Om Taufik', line: 'Tukang bakso, smash urat', stars: 2, bg: '#1F6B3F', moves: { smash: 'Smash bakso urat!' }, mod: { speed: .93, miss: .005, smash: .16, drop: -.06, v: 2, trick: .04 } },
+  asep: { name: 'Kang Asep', short: 'Kang Asep', line: 'Juragan sayur, jago menipu', stars: 3, bg: '#6B5A1E', moves: { net: 'Drop kol gepeng!', moon: 'Lob terong!' }, mod: { speed: .99, miss: 0, smash: -.02, drop: .18, v: 0, trick: .05 } },
+  rt: { name: 'Pak RT', short: 'Pak RT', line: 'Lob tinggi, sabar', stars: 3, bg: '#A83B22', moves: { smash: 'Smash sarung!' }, mod: { speed: 1, miss: 0, smash: 0, drop: 0, v: 0, trick: 0 } },
+  siti: { name: 'Neng Siti', short: 'Neng Siti', line: 'Kecil, lincah, susah capek', stars: 3, bg: '#56409A', moves: { moon: 'Lob bintang jatuh!' }, mod: { speed: 1.1, miss: 0, smash: -.04, drop: .05, v: -1, trick: .03 } },
+  jago: { name: 'Bang Jago', short: 'Bang Jago', line: 'Smash terus, nggak mau kalah', stars: 3, bg: '#8F2230', moves: { smash: 'Smash jagoan!' }, mod: { speed: .98, miss: .005, smash: .26, drop: -.14, v: 4, trick: .08 } },
+  made: { name: 'Bli Made', short: 'Bli Made', line: 'Tenang, koknya selalu di garis', stars: 4, bg: '#7A1F33', moves: { net: 'Drop ombak!', smash: 'Smash matahari!' }, mod: { speed: 1.04, miss: -.01, smash: .05, drop: .08, v: 1, trick: .05 } },
+  ningsih: { name: 'Bu Ningsih', short: 'Bu Ningsih', line: 'Belum pernah kalah', stars: 4, bg: '#1F6B50', boss: 1, moves: { smash: 'Smash daster!', moon: 'Lob arisan!', net: 'Drop kerupuk!' }, mod: { speed: 1.09, miss: -.02, smash: .06, drop: .04, v: 1, trick: .1 } },
+  rina: { name: 'Uni Rina', short: 'Uni Rina', line: 'Juara provinsi, pukulan pedas', stars: 4, bg: '#8A5A12', moves: { smash: 'Smash rendang!', moon: 'Lob gonjong!' }, mod: { speed: 1.06, miss: -.01, smash: .13, drop: 0, v: 2, trick: .06 } },
+  bram: { name: 'Mas Bram', short: 'Mas Bram', line: 'Pulang merantau, main taktik', stars: 4, bg: '#1E4488', moves: { net: 'Drop koper!', smash: 'Smash jetlag!' }, mod: { speed: 1.05, miss: -.015, smash: .04, drop: .14, v: 1, trick: .06 } },
+  laras: { name: 'Coach Laras', short: 'Coach Laras', line: 'Pelatih. Hafal semua kelemahanmu', stars: 5, bg: '#8E1D28', boss: 1, moves: { smash: 'Smash peluit!', net: 'Drop push-up!' }, mod: { speed: 1.09, miss: -.02, smash: .1, drop: .07, v: 2, trick: .08 } },
+  darmo: { name: 'Eyang Darmo', short: 'Eyang Darmo', line: 'Guru dari semua juara', stars: 5, bg: '#4A3524', boss: 1, moves: { smash: 'Smash wejangan!', moon: 'Lob tirakat!', net: 'Drop semedi!' }, mod: { speed: 1.07, miss: -.03, smash: .07, drop: .12, v: 1, trick: .14 } },
 };
-export function tune(level, foe) {
-  const L = LEVEL[level], m = FOES[foe].mod;
-  return { ...L, speed: L.speed * m.speed, miss: L.miss + m.miss, smash: Math.max(.03, L.smash + m.smash), drop: .24 + m.drop, v: L.v + m.v, trick: level === 'santai' ? (foe === 'ningsih' ? .1 : 0) : L.trick + m.trick, save: L.save + (foe === 'ningsih' ? .08 : 0), tough: level === 'jago' };
+// Strength is a number: 0 is Santai, 1 Sedang, 2 Jago. The competition climbs through the values in between and a little beyond.
+const STEP = ['santai', 'sedang', 'jago'], mix = (a, b, k) => a + (b - a) * k;
+function strength(s) {
+  s = clamp(s, 0, 2.4); const i = Math.min(1, Math.floor(s)), a = LEVEL[STEP[i]], b = LEVEL[STEP[i + 1]], k = s - i, r = {}, q = Math.min(k, 1); // aim and timing windows stop at Jago
+  for (const n in a) r[n] = n === 'win' ? { perfect: mix(a.win.perfect, b.win.perfect, q), good: mix(a.win.good, b.win.good, q) } : mix(a[n], b[n], n === 'speed' || n === 'save' || n === 'trick' ? k : q);
+  return r;
 }
+export function tune(level, foe) {
+  const s = typeof level === 'number' ? level : STEP.indexOf(level), L = strength(s), { mod: m, boss } = FOES[foe];
+  return { ...L, speed: L.speed * m.speed, miss: L.miss + m.miss, smash: Math.max(.03, L.smash + m.smash), drop: .24 + m.drop, v: L.v + m.v, trick: s < .5 ? (boss ? .1 : 0) : L.trick + m.trick, save: L.save + (boss ? .08 : 0), tough: s >= 1.7 };
+}
+/* The road from the alley to the world. Each match: opponent, round, prize, points to win, place, strength. */
+export const TOUR = [
+  { name: 'RT', title: 'Piala 17-an RT', win: 'RT!', trophy: 'Piala bergilir RT', rounds: [['satpam', 'Babak pertama', 'Sekaleng kerupuk', 5, 'gang', 0], ['jamu', 'Perempat final', 'Panci serbaguna', 5, 'gang', .12], ['rt', 'Semifinal', 'Kipas angin', 7, 'gang', .24], ['ningsih', 'Final', 'Sepeda dan piala RT', 7, 'gang', .32]] },
+  { name: 'RW', title: 'Piala Antar-RT', win: 'RW!', trophy: 'Piala RW', rounds: [['komar', 'Perempat final', 'Payung parkir', 5, 'minimarket', .5], ['siti', 'Semifinal', 'Termos', 5, 'gang', .58], ['jago', 'Final', 'Piala RW', 7, 'gang', .66]] },
+  { name: 'Kelurahan', title: 'Piala Lurah', win: 'Kelurahan!', trophy: 'Piala Lurah', rounds: [['susi', 'Perempat final', 'Voucher belanja', 5, 'minimarket', .74], ['taufik', 'Semifinal', 'Bakso sebulan', 5, 'minimarket', .82], ['rt', 'Final', 'Piala Lurah', 7, 'gang', .9]] },
+  { name: 'Kecamatan', title: 'Piala Camat', win: 'Kecamatan!', trophy: 'Piala Camat', rounds: [['jamu', 'Perempat final', 'Sekarung beras', 5, 'pasar', .98], ['asep', 'Semifinal', 'Sayur setahun', 7, 'pasar', 1.06], ['ningsih', 'Final', 'Piala Camat', 7, 'pasar', 1.12]] },
+  { name: 'Kabupaten/Kota', title: 'Piala Wali Kota', win: 'Kota!', trophy: 'Piala Wali Kota', rounds: [['taufik', 'Perempat final', 'Raket baru', 7, 'pasar', 1.2], ['siti', 'Semifinal', 'Sepatu baru', 7, 'minimarket', 1.27], ['jago', 'Final', 'Piala Wali Kota', 7, 'senayan', 1.34]] },
+  { name: 'Provinsi', title: 'Piala Gubernur', win: 'Provinsi!', trophy: 'Piala Gubernur', rounds: [['asep', 'Perempat final', 'Tiket kereta', 7, 'pasar', 1.42], ['made', 'Semifinal', 'Jersey provinsi', 7, 'senayan', 1.48], ['rina', 'Final', 'Piala Gubernur', 7, 'senayan', 1.55]] },
+  { name: 'Nasional', title: 'Kejuaraan Nasional', win: 'Nasional!', trophy: 'Piala Nasional', rounds: [['rina', 'Perempat final', 'Kursi pelatnas', 7, 'senayan', 1.62], ['bram', 'Semifinal', 'Jersey merah putih', 7, 'senayan', 1.7], ['laras', 'Final', 'Piala Nasional', 7, 'senayan', 1.78]] },
+  { name: 'Internasional', title: 'Piala Dunia Kampung', win: 'Dunia!', trophy: 'Piala Dunia', rounds: [['bram', 'Perempat final', 'Paspor penuh cap', 7, 'senayan', 1.86], ['laras', 'Semifinal', 'Medali perak', 7, 'senayan', 1.94], ['darmo', 'Final', 'Piala Dunia', 7, 'senayan', 2.02]] },
+];
 // Does the opponent get this one back?
 export function rtMisses(L, f, m, quality, rally, lead, rnd = Math.random) {
   if (f.trick) return rnd() >= L.save;

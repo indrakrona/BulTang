@@ -1,5 +1,6 @@
 // Moving characters. The body and head come from kit.js; arms and legs follow the hands and feet.
 import { T, C, M, mesh, person, racket } from './kit.js';
+import { LOOK } from './foes.js';
 const Y = new T.Vector3(0, 1, 0), v = () => new T.Vector3();
 
 // Join a group's still parts into a few meshes, keeping each part's colour, so phones have little to draw.
@@ -64,8 +65,9 @@ const knob = (g, r, m) => mesh(new T.SphereGeometry(r, 16, 12), m, null, g);
 
 function shoe(k, S) {
   const g = new T.Group(), s = (r, c, p, x, y, z) => { const o = mesh(new T.SphereGeometry(r, 18, 12), c, p, g); o.scale.set(x, y, z); };
-  if (k === 'raka' || k === 'sari') { s(.1, C.white, [0, 0, .05], .85, .65, 1.4); s(.103, k === 'raka' ? C.blue : C.yellow, [0, -.035, .05], .87, .35, 1.42); }
-  else if (k === 'satpam') s(.1, M(0x111c22, { roughness: .3 }), [0, -.01, .05], .85, .62, 1.45);
+  const lk = LOOK[k];
+  if (k === 'raka' || k === 'sari' || lk?.shoe === 'sneaker') { s(.1, C.white, [0, 0, .05], .85, .65, 1.4); s(.103, lk ? lk.racket : k === 'raka' ? C.blue : C.yellow, [0, -.035, .05], .87, .35, 1.42); }
+  else if (k === 'satpam' || lk?.shoe === 'boot') s(.1, M(0x111c22, { roughness: .3 }), [0, -.01, .05], .85, .62, 1.45);
   else { s(.085, S, [0, -.005, .05], .85, .55, 1.4); s(.1, C.yellow, [0, -.045, .05], .9, .22, 1.45); mesh(new T.TorusGeometry(.066, .014, 8, 16, Math.PI), C.blue, [0, -.03, .07], g); }
   weld(g); return g;
 }
@@ -76,19 +78,19 @@ export class Rig {
     const b = person(k, 'ready', { rig: 1, tint: o.tint, headScale: o.headScale, pose: { head: [0, 0, 0] } }), u = b.userData, S = u.skin;
     this.head = b.getObjectByName('head'); this.head.removeFromParent();
     weld(this.head); weld(b); this.body = b; this.g.add(b, this.head); this.headY = this.head.position.y;
-    const sh = u.w * .235, short = u.player || u.child, long = k === 'rt', full = k === 'jamu' || k === 'ningsih', legM = k === 'satpam' ? M(C.navy) : S, pants = k === 'bocah' ? C.blue : k === 'balita' ? C.mint : C.navy;
+    const lk = LOOK[k], sh = u.w * .235, short = u.player || u.child || lk?.shorts, long = k === 'rt', full = k === 'jamu' || k === 'ningsih' || lk?.sleeve === 'full', legM = k === 'satpam' ? M(C.navy) : lk?.legs ? M(lk.legs) : S, pants = lk?.shorts ? lk.shorts : k === 'bocah' ? C.blue : k === 'balita' ? C.mint : C.navy;
     this.arm = {}; this.leg = {};
     for (const [s, x] of [['L', 1], ['R', -1]]) {
       const A = { root: new T.Vector3(x * sh, 1.03, 0), hand: v(), elbow: v(), pole: new T.Vector3(x * .9, -.8, -.25), top: tube(this.g, .068, .06, S), low: tube(this.g, full ? .084 : .06, full ? .07 : .05, full ? u.top : S), e: knob(this.g, full ? .085 : .06, full ? u.top : S), h: knob(this.g, .073, S) };
-      if (k !== 'raka') { A.sleeve = tube(this.g, .088, k === 'sari' ? .092 : .09, k === 'sari' ? M(C.white) : u.top); A.part = full ? 1 : long ? .85 : .62; }
+      if (k !== 'raka' && lk?.sleeve !== 'none') { A.sleeve = tube(this.g, .088, k === 'sari' ? .092 : .09, k === 'sari' ? M(C.white) : u.top); A.part = full ? 1 : long ? .85 : .62; }
       this.arm[s] = A;
       const L = { root: new T.Vector3(x * .12, .62, 0), foot: v(), knee: v(), pole: new T.Vector3(x * .22, 0, 1), top: tube(this.g, .098, .082, legM), low: tube(this.g, .08, .062, legM), k: knob(this.g, .082, legM), shoe: shoe(k, S), pitch: 0 };
       this.g.add(L.shoe);
       if (short) L.shorts = tube(this.g, .135, .14, M(pants));
-      if (u.player) L.sock = tube(this.g, .074, .078, M(C.white));
+      if (u.player || lk?.shorts) L.sock = tube(this.g, .074, .078, M(C.white));
       this.leg[s] = L;
     }
-    if (!o.noRacket) { this.racket = racket(o.tint ? C.white : { satpam: C.blue, jamu: C.red, ningsih: C.mint }[k] || C.yellow); this.gait = full ? .55 : 1; weld(this.racket); this.g.add(this.racket); }
+    if (!o.noRacket) { this.racket = racket(o.tint ? C.white : { satpam: C.blue, jamu: C.red, ningsih: C.mint }[k] || lk?.racket || C.yellow); this.gait = k === 'jamu' || k === 'ningsih' || lk?.long ? .55 : 1; weld(this.racket); this.g.add(this.racket); }
     this.dir = new T.Vector3(-.1, 1, .3).normalize(); this.look = { x: 0, y: 0 }; this.t = Math.random() * 9; this.run = 0; this.hop = 0; this.lift = 0;
     this.goal = { hL: v(), hR: v(), dir: v(), fL: v(), fR: v() }; this.stand('ready'); this.snap();
   }

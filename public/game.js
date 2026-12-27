@@ -1,8 +1,10 @@
 // BulTang: scenes, controls and match flow. Rules live in logic.js, characters in rig.js, the kampung in kit.js.
 import { T, C, M, mesh, world, shuttle, ball, trophy, detail } from './kit.js';
 import { Rig, weld, cyclist } from './rig.js';
-import { COURT, WIND_PUSH, fly, meet, playerShot, LEVEL, FOES, tune, rtMisses, rtShot, trickShot, trickMeet, mirror, turn, rebuild, newWind } from './logic.js';
+import { LOOK } from './foes.js';
+import { COURT, WIND_PUSH, fly, meet, playerShot, LEVEL, FOES, TOUR, tune, rtMisses, rtShot, trickShot, trickMeet, mirror, turn, rebuild, newWind } from './logic.js';
 import { audience } from './crowd.js';
+import { PLACES } from './places.js';
 import { play, wake, mute, rest, music, SONGS } from './sound.js';
 import { Link, reachable, clean, own } from './online.js';
 
@@ -22,32 +24,34 @@ try { R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-
 catch { $('load').innerHTML = '<p>Browser ini belum bisa menampilkan 3D. Coba buka lewat Chrome atau Safari terbaru.</p>'; throw new Error('no webgl'); }
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1.38;
 
-detail(8);
-const scene = world({ strings: [[-2, 4.5, 1], [-5, 4.6, 0], [-8, 4.5, 1]] }), clock = { t: 0 }, sway = { value: 0 }, windU = { value: 0 }, pxU = { value: 1 };
 detail(16);
-const net = scene.getObjectByName('net'), key = scene.getObjectByName('key'); weld(net);
-{ // flags move with the wind, light glows are drawn in one go
-  const flags = new T.Group(), glows = [];
-  scene.updateMatrixWorld(true);
-  scene.traverse(o => { if (o.userData.flag) glows.flags = [...(glows.flags || []), o]; if (o.isSprite && !o.userData.keep) glows.push(o); });
-  glows.flags.forEach(o => flags.attach(o)); weld(flags, { sway: true }).forEach(o => {
-    o.material.onBeforeCompile = s => { s.uniforms.uT = sway; s.uniforms.uW = windU; s.vertexShader = 'attribute float sway;uniform float uT;uniform float uW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat q=sway*(.05+abs(uW)*.05)*sin(uT*(2.4+abs(uW)*3.)+position.x*2.3+position.z);transformed.x+=q+sway*uW*.14;transformed.z+=q*1.6;'); };
-    o.frustumCulled = false; });
-  const P = [], K = [], S = [], p = vec(), c = new T.Color();
-  glows.forEach(o => { o.getWorldPosition(p); P.push(p.x, p.y, p.z); const q = o.userData.glow; c.set(q.c).multiplyScalar(q.op); K.push(c.r, c.g, c.b); S.push(q.s); o.removeFromParent(); });
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setAttribute('size', new T.Float32BufferAttribute(S, 1));
-  const pts = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { px: pxU }, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 k;uniform float px;void main(){k=color;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*px/-m.z,500.);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 k;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.2);gl_FragColor=vec4(k*a,1.);}' }));
-  pts.frustumCulled = false; net.removeFromParent();
-  const still = new T.Group(); [...scene.children].forEach(o => { if (!o.isLight && !o.isSprite && o.name !== 'moon') still.add(o); }); weld(still); scene.add(still, net, flags, pts);
+const scene = world(), clock = { t: 0 }, sway = { value: 0 }, windU = { value: 0 }, pxU = { value: 1 };
+const net = scene.getObjectByName('net'), key = scene.getObjectByName('key'), lamps = scene.children.filter(o => o.name === 'lamp'); weld(net);
+// A place is built the first time it is needed: still parts joined, flags that move with the wind, all light glows drawn in one go
+const built = {}; let here = null, crowd = null;
+function dress(name) {
+  if (here === name) return; const spec = PLACES[name], old = built[here]; if (old) old.g.visible = false;
+  if (!built[name]) {
+    detail(8); const g = new T.Group(), flags = new T.Group(), flagged = [], glows = [], P = [], K = [], Z = [], p = vec(), c = new T.Color(); scene.add(g); spec.build(g); detail(16); g.updateMatrixWorld(true);
+    g.traverse(o => { if (o.userData.flag) flagged.push(o); if (o.isSprite) glows.push(o); });
+    glows.forEach(o => { o.getWorldPosition(p); P.push(p.x, p.y, p.z); const q = o.userData.glow; c.set(q.c).multiplyScalar(q.op); K.push(c.r, c.g, c.b); Z.push(q.s); o.removeFromParent(); });
+    flagged.forEach(o => flags.attach(o)); weld(flags, { sway: true }).forEach(o => {
+      o.material.onBeforeCompile = s => { s.uniforms.uT = sway; s.uniforms.uW = windU; s.vertexShader = 'attribute float sway;uniform float uT;uniform float uW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat q=sway*(.05+abs(uW)*.05)*sin(uT*(2.4+abs(uW)*3.)+position.x*2.3+position.z);transformed.x+=q+sway*uW*.14;transformed.z+=q*1.6;'); };
+      o.frustumCulled = false; });
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('color', new T.Float32BufferAttribute(K, 3)); G.setAttribute('size', new T.Float32BufferAttribute(Z, 1));
+    const pts = new T.Points(G, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { px: pxU }, vertexShader: 'attribute float size;attribute vec3 color;varying vec3 k;uniform float px;void main(){k=color;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*px/-m.z,500.);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 k;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.2);gl_FragColor=vec4(k*a,1.);}' }));
+    pts.frustumCulled = false; weld(g, { skip: o => o.userData.late !== undefined }); const cr = audience(spec.spots, spec.fans); g.add(flags, pts, cr.g); built[name] = { g, crowd: cr };
+  }
+  here = name; built[name].g.visible = true; crowd = built[name].crowd; lamps.forEach(l => l.color.set(spec.lamp)); $('tag').textContent = spec.tag || 'Badminton ' + spec.where;
 }
 const moon = [scene.getObjectByName('moon'), scene.getObjectByName('moonglow')], MOON = { title: [6.4, 8.6, -30], play: [4.2, 11.5, -30], over: [-6, 9, -30] };
 const rigs = { raka: new Rig('raka'), sari: new Rig('sari') }; for (const k in FOES) rigs[k] = new Rig(k);
 for (const k of ['raka', 'sari']) rigs[k + '2'] = new Rig(k, { tint: C.blue }); // a friend wears blue
 let rt = rigs.rt;
 for (const k in rigs) scene.add(rigs[k].g);
-for (const k in FOES) rigs[k].g.scale.setScalar(k === 'ningsih' || k === 'jamu' ? 1.03 : 1.08);
-function setFoe(k, friend) { fk = friend ? 'friend' : k; rt = rigs[friend ? friend.av + '2' : k]; FN = friend ? friend.name : FOES[k].short; LV = friend ? { ...LEVEL.sedang, speed: 4.4 } : tune(level, k); }
-const crowd = audience(); scene.add(crowd.g);
+for (const k in FOES) rigs[k].g.scale.setScalar(k === 'ningsih' || k === 'jamu' || LOOK[k]?.fem ? 1.03 : 1.08);
+function setFoe(k, friend, s = level) { fk = friend ? 'friend' : k; rt = rigs[friend ? friend.av + '2' : k]; FN = friend ? friend.name : FOES[k].short; LV = friend ? { ...LEVEL.sedang, speed: 4.4 } : tune(s, k); }
+let spot = PLACES[store.get('place')] ? store.get('place') : 'gang'; dress(spot); // the player's own choice; the competition picks its own
 
 const stands = new T.Group(); for (const [x, c] of [[-.7, C.blue], [.7, C.yellow]]) { mesh(new T.CylinderGeometry(.55, .6, .14, 40), C.white, [x, .07, 2.6], stands); mesh(new T.CylinderGeometry(.56, .56, .03, 40), c, [x, .13, 2.6], stands); } weld(stands);
 const podium = new T.Group(); mesh(new T.CylinderGeometry(.68, .76, .5, 48), C.white, [0, .25, 2.6], podium); mesh(new T.CylinderGeometry(.69, .69, .06, 48), C.yellow, [0, .49, 2.6], podium); weld(podium);
@@ -85,8 +89,9 @@ addEventListener('resize', size);
 let who = store.get('who') === 'raka' ? 'raka' : 'sari', screen = 'title', quiet = store.get('quiet') === '1', paused = false;
 mute(quiet);
 function show(name) {
-  screen = name; document.body.dataset.screen = name; view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
+  screen = name; document.body.dataset.screen = name; if (name === 'title' || name === 'pick') dress(spot); view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
   const V = (o, on) => { o.visible = on; };
+  built[here].g.children.forEach(o => { if (o.userData.late === 'over') o.visible = view !== 'over'; }); // keep the result easy to read
   moon.forEach(m => { m.visible = !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);
   for (const o of [mark, ring, blob, trail, bike.g, tot.g, toy]) V(o, false); V(cock, view === 'title');
   const put = (r, x, y, z, yaw, mode) => { r.g.visible = true; r.g.position.set(x, y, z); r.g.rotation.set(0, yaw, 0); r.run = 0; r.sw = null; r.look = { x: 0, y: 0 }; r.stand(mode); r.snap(); };
@@ -95,23 +100,34 @@ function show(name) {
   if (name === 'pick') { put(rigs.raka, -.7, .14, 2.6, .12, 'proud'); put(rigs.sari, .7, .14, 2.6, -.12, 'proud'); choose(who); }
   if (name === 'over') { const w = S.score[0] > S.score[1], a = rigs[who], b = rigs[who === 'sari' ? 'raka' : 'sari']; if (w) { put(a, 0, .52, 2.6, -.05, 'champ'); put(b, -1.12, 0, 1, .3, 'cheer'); put(rt, 1.14, 0, 1, -.3, 'proud'); } else { put(rt, 0, .52, 2.6, .05, 'champ'); put(a, -1.12, 0, 1, .3, 'sad'); put(b, 1.14, 0, 1, -.3, 'sad'); } }
   tr = null; close = 0; stars.visible = shock.visible = false; document.body.classList.remove('fx'); moon[0].scale.setScalar(1); if (name !== 'play') music.play(false);
-  camX = 0; const f = { title: 'go', pick: 'use', how: 'howok', over: 'again', foes: 'f-' + (FOES[fk] ? fk : 'rt'), cup: 'cupgo' }[name]; if (f && canFocus) $(f).focus({ preventScroll: true });
+  camX = 0; const f = { title: 'go', pick: 'use', how: 'howok', over: 'again', foes: 'f-' + (FOES[fk] ? fk : 'rt'), cup: 'cupgo', tour: 't-' + tourAt() }[name]; if (f && canFocus) $(f).focus({ preventScroll: true });
 }
 let canFocus = false;
 function choose(k) { who = k; store.set('who', k); for (const n of ['raka', 'sari']) { $('p-' + n).setAttribute('aria-pressed', n === k); rigs[n].stand(n === k ? 'cheer' : 'proud'); } if (document.activeElement !== $('name')) $('name').value = NAME[k]; names(); }
 function names() { for (const n of ['raka', 'sari']) $('b-' + n).textContent = NAME[n]; $('n-me').textContent = NAME[who]; }
 const HINT = { santai: 'Buat pemanasan. Lawan masih ngantuk.', sedang: 'Lawan mulai serius dan punya jurus.', jago: 'Lawan nggak kasih ampun.' };
-function setLevel(k) { level = k; if (FOES[fk]) LV = tune(k, fk); store.set('level', k); for (const n in LEVEL) $('l-' + n).setAttribute('aria-pressed', n === k); $('l-hint').textContent = HINT[k]; }
+function setLevel(k) { level = k; if (FOES[fk] && mode !== 'cup') LV = tune(k, fk); store.set('level', k); for (const n in LEVEL) $('l-' + n).setAttribute('aria-pressed', n === k); $('l-hint').textContent = HINT[k]; }
 
-/* ---------- the 17 Agustus cup: four rounds, two chances ---------- */
-const ROUND = [['satpam', 'Babak pertama', 'Sekaleng kerupuk', 5], ['jamu', 'Perempat final', 'Panci serbaguna', 5], ['rt', 'Semifinal', 'Kipas angin', 7], ['ningsih', 'Final', 'Sepeda dan piala bergilir', 7]];
-let cupRun = null; try { const c = JSON.parse(store.get('cup')); if (c && c.r >= 0 && c.r < 4 && c.lives > 0 && LEVEL[c.level]) cupRun = c; } catch { /* no cup yet */ }
-const saveCup = () => store.set('cup', JSON.stringify(cupRun));
+/* ---------- the competition: eight levels from the RT to the world, two chances in each ---------- */
+let cupRun = null, top = clamp(parseInt(store.get('top')) || 0, 0, TOUR.length); // top: how many levels are won
+try { const c = JSON.parse(store.get('cup')); if (c && c.lives > 0) { const t = Number.isInteger(c.t) ? c.t : 0; if (!Number.isInteger(c.t) && store.get('champ')) top = Math.max(top, 1); if (TOUR[t]?.rounds[c.r] && t <= top) cupRun = { t, r: c.r, lives: Math.min(2, c.lives), fails: c.fails || 0 }; } } catch { /* nothing saved yet */ }
+if (store.get('champ') && !top) top = 1; // won the first version's cup
+const saveCup = () => { store.set('cup', JSON.stringify(cupRun)); store.set('top', top); };
+const tourAt = () => cupRun ? cupRun.t : Math.min(top, TOUR.length - 1);
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', CUP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h4v2a5 5 0 0 1-5 5 5 5 0 0 1-3 2v3h4v4H7v-4h4v-3a5 5 0 0 1-3-2 5 5 0 0 1-5-5V5h4zM5 7a3 3 0 0 0 2 2.700V7zm12 2.700A3 3 0 0 0 19 7h-2z"/></svg>';
+function tourScreen() {
+  mode = 'cup'; const at = tourAt();
+  $('levels').replaceChildren(...TOUR.map((t, i) => {
+    const b = document.createElement('button'), m = document.createElement('i'), box = document.createElement('span'), n = document.createElement('b'), e = document.createElement('em'), open = i <= top; b.id = 't-' + i; b.disabled = !open; b.className = i < top ? 'done' : i === at ? 'now' : open ? '' : 'later'; if (i === at) b.classList.add('here');
+    if (!open) m.innerHTML = LOCK; else if (i < top) m.innerHTML = CUP; else m.textContent = i + 1; n.textContent = t.name; box.append(n, t.title); e.textContent = !open ? `Juarai ${TOUR[i - 1].name} dulu` : cupRun?.t === i ? `Lanjut ${t.rounds[cupRun.r][1].toLowerCase()}` : i < top ? 'Juara! Main lagi?' : `${t.rounds.length} pertandingan`; box.append(e); b.append(m, box);
+    b.addEventListener('click', () => { canFocus = true; wake(); play.tap(); if (cupRun?.t !== i) cupRun = { t: i, r: 0, lives: 2, fails: 0 }; cupScreen(); }); return b; }));
+  show('tour'); const l = $('levels'), h = $('t-' + at); l.scrollTop = Math.max(0, h.offsetTop - l.offsetTop - l.clientHeight / 2 + h.offsetHeight / 2);
+}
 function cupScreen() {
-  cupRun ??= { r: 0, lives: 2, level }; saveCup(); $('rounds').replaceChildren(...ROUND.map(([k, title, prize, to], i) => {
+  saveCup(); const T0 = TOUR[cupRun.t]; $('cupname').textContent = T0.title; $('rounds').replaceChildren(...T0.rounds.map(([k, title, prize, to, at], i) => {
     const li = document.createElement('li'), im = new Image(), box = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'), e = document.createElement('em');
-    li.className = i < cupRun.r ? 'done' : i === cupRun.r ? 'now' : 'later'; im.src = `foe-${k}.webp`; im.alt = ''; b.textContent = FOES[k].name; s.textContent = `${title}, sampai ${to}`; e.textContent = i < cupRun.r ? 'Menang' : prize; box.append(b, s, e); li.append(im, box); return li; }));
-  $('lives').textContent = `Level ${cupRun.level}. Kesempatan kalah: ${cupRun.lives - 1}`; $('cupgo').textContent = 'Lawan ' + FOES[ROUND[cupRun.r][0]].short; $('cupnew').hidden = !cupRun.r && cupRun.lives === 2; show('cup');
+    li.className = i < cupRun.r ? 'done' : i === cupRun.r ? 'now' : 'later'; im.src = `foe-${k}.webp`; im.alt = ''; b.textContent = FOES[k].name; s.textContent = `${title} ${PLACES[at].where}, sampai ${to}`; e.textContent = i < cupRun.r ? 'Menang' : prize; box.append(b, s, e); li.append(im, box); return li; }));
+  $('lives').textContent = `Tingkat ${T0.name}. Kesempatan kalah: ${cupRun.lives - 1}`; $('cupgo').textContent = 'Lawan ' + FOES[T0.rounds[cupRun.r][0]].short; $('cupnew').hidden = !cupRun.r && cupRun.lives === 2; show('cup');
 }
 
 /* ---------- match ---------- */
@@ -121,7 +137,7 @@ let f = null, ft = 0, mine = null, his = null, shot = null, coach = 0, kid = nul
 const learned = () => coach >= 3;
 
 function start(keep) {
-  if (!keep) { Object.assign(S, { score: [0, 0], server: 0, best: 0, points: 0, sinceKid: 0, gaya: 0, tricks: 0, to: 7 }); if (mode === 'cup') { const c = ROUND[cupRun.r]; setLevel(cupRun.level); setFoe(c[0]); S.to = c[3]; } else if (mode === 'quick') setFoe(FOES[fk] ? fk : 'rt'); }
+  if (!keep) { Object.assign(S, { score: [0, 0], server: 0, best: 0, points: 0, sinceKid: 0, gaya: 0, tricks: 0, to: 7 }); if (mode === 'cup') { const [k, , , to, at, s] = TOUR[cupRun.t].rounds[cupRun.r]; setFoe(k, null, Math.max(0, s - Math.min(cupRun.fails || 0, 4) * .07)); S.to = to; dress(at); } else if (mode === 'quick') { setFoe(FOES[fk] ? fk : 'rt'); dress(spot); } }
   coach = mode === 'net' || store.get('knows') === '1' ? 3 : 0; kid = null; verdict = null; show('play'); $('n-me').textContent = NAME[who]; $('n-rt').textContent = FN; paint();
   Object.assign(me, { x: 0, z: 3.2, sw: null }); Object.assign(foe, { x: 0, z: -3.2, sw: null });
   rigs[who].g.visible = rt.g.visible = true; if (mode !== 'net') ready(); else S.phase = 'idle';
@@ -214,22 +230,25 @@ function point(w, text) {
   rigs[who].stand(w ? 'sad' : 'cheer'); rt.stand(w ? 'cheer' : 'sad'); mine = his = shot = null; if (S.score[w] === S.to - 1 && S.score[1 - w] < S.to) after = 'Match point!';
 }
 function finish() {
-  const w = S.score[0] > S.score[1], lines = (a, b) => $('head').replaceChildren(a, document.createElement('br'), b); show('over'); let info = mode === 'net' ? 'Main bareng teman' : `Level ${level}`, next = mode === 'net' ? 'Tanding ulang' : 'Main lagi';
+  const w = S.score[0] > S.score[1], lines = (a, b) => $('head').replaceChildren(a, document.createElement('br'), b); show('over'); let info = mode === 'net' ? 'Main bareng teman' : `${PLACES[here].name}, level ${level}`, next = mode === 'net' ? 'Tanding ulang' : 'Main lagi';
   w ? lines('Juara', 'Gang!') : S.score[1] - S.score[0] <= 3 ? lines('Kalah', 'tipis!') : lines(FN, 'menang!');
   if (mode === 'cup') {
-    const [, title, prize] = ROUND[cupRun.r];
-    if (w) { cupRun.r++; info = 'Hadiah: ' + prize; if (cupRun.r === 4) { lines('Juara', '17-an!'); store.set('champ', cupRun.level); cupRun = null; next = 'Turnamen baru'; } else { lines('Lolos', title === 'Semifinal' ? 'ke final!' : 'babak ini!'); next = 'Babak berikutnya'; } }
-    else { cupRun.lives--; if (cupRun.lives) { info = 'Masih ada satu kesempatan'; next = 'Coba lagi'; } else { lines('Turnamen', 'selesai'); info = 'Terhenti di ' + title.toLowerCase(); cupRun = null; next = 'Turnamen baru'; } }
+    const c = TOUR[cupRun.t], [, title, prize] = c.rounds[cupRun.r];
+    if (w) {
+      cupRun.r++; cupRun.fails = 0; info = 'Hadiah: ' + prize;
+      if (cupRun.r === c.rounds.length) { const fresh = cupRun.t === top, last = cupRun.t === TOUR.length - 1; top = Math.max(top, cupRun.t + 1); lines('Juara', c.win); cupRun = null; info = !fresh ? `${c.trophy} aman di tanganmu` : last ? 'Dari gang sampai juara dunia' : `Tingkat ${TOUR[top].name} terbuka`; next = last ? 'Lihat kejuaraan' : fresh ? 'Naik tingkat' : 'Lihat kejuaraan'; }
+      else { lines('Lolos', c.rounds[cupRun.r][1] === 'Final' ? 'ke final!' : 'babak ini!'); next = 'Babak berikutnya'; }
+    } else { cupRun.lives--; cupRun.fails = (cupRun.fails || 0) + 1; if (cupRun.lives) { info = 'Masih ada satu kesempatan'; next = 'Coba lagi'; } else { lines('Belum', 'rezeki!'); info = `Terhenti di ${title.toLowerCase()} ${c.name}`; cupRun = { t: cupRun.t, r: 0, lives: 2, fails: cupRun.fails }; next = 'Ulang tingkat ini'; } }
     saveCup();
   }
-  $('r-name').textContent = `${NAME[who]} lawan ${FN}`; $('r-score').textContent = `${S.score[0]} - ${S.score[1]}`; $('r-best').textContent = `${info}. Reli terpanjang ${S.best}, jurus ${S.tricks}`; $('again').textContent = next; $('again').disabled = false; $('swap').textContent = mode === 'quick' ? 'Ganti lawan' : 'Ganti pemain'; $('swap').hidden = mode === 'net'; again0 = again1 = false;
+  $('r-name').textContent = `${NAME[who]} lawan ${FN}`; $('r-score').textContent = `${S.score[0]} - ${S.score[1]}`; $('r-best').textContent = `${info}. Reli terpanjang ${S.best}, jurus ${S.tricks}`; $('again').textContent = next; $('again').disabled = false; $('swap').textContent = mode === 'quick' ? 'Ganti lawan' : 'Ganti pemain'; $('swap').hidden = mode === 'net'; $('head').classList.toggle('long', [...$('head').childNodes].some(n => n.textContent.length > 8)); again0 = again1 = false;
   crowd.cheer(3); if (w) play.clap(); $('live').textContent = `${w ? 'Kamu menang' : FN + ' menang'} ${S.score[0]} lawan ${S.score[1]}`; w ? play.champ() : play.lose();
 }
 
 /* ---------- a friend online. Each phone decides the shots that land on its own side; the host keeps the score ---------- */
 let again0 = false, again1 = false;
-function nextRally() { const w = S.points ? newWind() : 0; link.send({ t: 'rdy', sc: S.score, sv: S.server, w }); ready(w); }
-function meetFriend(p) { mode = 'net'; setFoe(null, p); $('live').textContent = p.name + ' masuk'; if (link.host) { start(); nextRally(); } else linkSay(`Ketemu ${p.name}! Siap-siap…`); }
+function nextRally() { const w = S.points ? newWind() : 0; link.send({ t: 'rdy', sc: S.score, sv: S.server, w, pl: here }); ready(w); }
+function meetFriend(p) { mode = 'net'; setFoe(null, p); $('live').textContent = p.name + ' masuk'; if (link.host) { dress(spot); start(); nextRally(); } else linkSay(`Ketemu ${p.name}! Siap-siap…`); }
 function rematch() { if (again0 && again1 && link?.host) { start(); nextRally(); } }
 function friendGone(had) { link = null; if (mode !== 'net') return; if (screen === 'link' || had) { paused = false; $('menu').hidden = true; linkScreen(); linkSay(had ? 'Temanmu keluar dari permainan.' : 'Sambungan terputus. Coba lagi.'); } }
 function hang() { if (!link) return; const l = link; link = null; l.send({ t: 'bye' }); setTimeout(() => l.leave(), 250); }
@@ -239,7 +258,7 @@ function take(e) { // true when dealt with, false to try again next frame
   const mineOut = S.phase === 'rally' && f && f.by === 0, serveIn = S.phase === 'ready' && S.server === 1, side = b => { foe.x = clamp(-Number(b?.[0]) || 0, -2.6, 2.6); foe.z = clamp(-Number(b?.[1]) || -3, -5.4, -.75); };
   if (e.t === 'bye') { link.lost(); return true; }
   if (e.t === 'again') { again1 = true; if (screen === 'over' && !again0) $('r-best').textContent = `${FN} ngajak tanding ulang`; rematch(); return true; }
-  if (e.t === 'rdy' && !link.host) { if (screen !== 'play') start(); S.score = [whole(e.sc?.[1], 7), whole(e.sc?.[0], 7)]; S.points = S.score[0] + S.score[1]; S.server = e.sv === 1 ? 0 : 1; ready(-clamp(Number(e.w) || 0, -1.2, 1.2) || 0); return true; }
+  if (e.t === 'rdy' && !link.host) { if (Object.hasOwn(PLACES, e.pl)) dress(e.pl); if (screen !== 'play') start(); S.score = [whole(e.sc?.[1], 7), whole(e.sc?.[0], 7)]; S.points = S.score[0] + S.score[1]; S.server = e.sv === 1 ? 0 : 1; ready(-clamp(Number(e.w) || 0, -1.2, 1.2) || 0); return true; }
   if (e.t === 'over' && !link.host) { S.score = [whole(e.sc?.[1], 7), whole(e.sc?.[0], 7)]; finish(); return true; }
   if (screen !== 'play') return true;
   if (e.t === 'kid') { kidIn(e.k === 'bike' ? 'bike' : 'tot', e.sg === 1 ? -1 : 1, Number(e.s) || 1); return true; }
@@ -294,10 +313,11 @@ let menuUp = false;
 function pause(v) { if (screen !== 'play') return; menuUp = v; paused = v && mode !== 'net'; $('menu').hidden = !v; $('restart').hidden = mode !== 'quick'; $('m-title').textContent = mode === 'net' ? 'Menu' : 'Istirahat'; if (mode !== 'net') rest(v); if (v) $('resume').focus(); else document.activeElement?.blur(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'net') pause(true); });
 const on = (id, fn) => $(id).addEventListener('click', () => { canFocus = true; wake(); play.tap(); fn(); });
-const home = () => { hang(); mode = 'quick'; if (!FOES[fk]) setFoe('rt'); show('title'); };
-const pickFor = m => { mode = m; $('lvl').hidden = m === 'net'; $('use').textContent = m === 'quick' ? 'Pilih lawan' : m === 'cup' ? 'Ikut turnamen' : 'Lanjut'; show('pick'); };
-on('go', () => pickFor('quick')); on('cupin', () => cupRun ? (mode = 'cup', cupScreen()) : pickFor('cup')); on('netin', () => pickFor('net')); on('how', () => show('how')); on('howok', () => show('title')); on('p-raka', () => choose('raka')); on('p-sari', () => choose('sari')); on('back', home);
-on('foeback', () => show('pick')); on('cupback', home); on('cupgo', () => { document.activeElement?.blur(); start(); }); on('cupnew', () => { cupRun = null; saveCup(); pickFor('cup'); });
+const home = () => { hang(); mode = 'quick'; setFoe(FOES[fk] ? fk : 'rt'); show('title'); };
+const pickFor = m => { mode = m; $('lvl').hidden = m !== 'quick'; $('spots').hidden = m === 'cup'; $('use').textContent = m === 'quick' ? 'Pilih lawan' : m === 'cup' ? 'Lihat kejuaraan' : 'Lanjut'; show('pick'); };
+on('go', () => pickFor('quick')); on('cupin', () => cupRun || top ? (mode = 'cup', tourScreen()) : pickFor('cup')); on('netin', () => pickFor('net')); on('how', () => show('how')); on('howok', () => show('title')); on('p-raka', () => choose('raka')); on('p-sari', () => choose('sari')); on('back', home);
+on('foeback', () => show('pick')); on('cupback', () => tourScreen()); on('tourback', home); on('cupgo', () => { document.activeElement?.blur(); start(); }); on('cupnew', () => { cupRun = { t: cupRun.t, r: 0, lives: 2, fails: 0 }; cupScreen(); });
+$('foelist').replaceChildren(...Object.entries(FOES).map(([k, o]) => { const b = document.createElement('button'), im = new Image(), s = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'); b.id = 'f-' + k; b.style.background = o.bg; im.src = `foe-${k}.webp`; im.alt = ''; im.loading = 'lazy'; n.textContent = o.name; i.setAttribute('aria-label', `Kekuatan ${o.stars} dari 5`); for (let q = 0; q < 5; q++) { const u = document.createElement('u'); if (q < o.stars) u.className = 'on'; i.append(u); } s.append(n, o.line, i); b.append(im, s); return b; }));
 for (const k in FOES) on('f-' + k, () => { document.activeElement?.blur(); fk = k; start(); });
 
 /* ---------- match code ---------- */
@@ -311,10 +331,12 @@ on('jn', async () => { const c = clean($('code').value); if (c.length < 4) { lin
 on('cp', () => { navigator.clipboard?.writeText($('codebig').textContent).then(() => linkSay('Kode tersalin.'), () => linkSay('Salin manual ya: ' + $('codebig').textContent)); });
 on('lkback', () => { hang(); show('pick'); }); $('code').addEventListener('input', e => { e.target.value = clean(e.target.value); }); $('code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.target.blur(); $('jn').click(); } });
 for (const k in LEVEL) on('l-' + k, () => setLevel(k));
+function setSpot(k) { spot = k; store.set('place', k); dress(k); for (const n in PLACES) $('s-' + n).setAttribute('aria-pressed', n === k); }
+$('spots').firstElementChild.replaceChildren(...Object.entries(PLACES).map(([k, p]) => { const b = document.createElement('button'); b.id = 's-' + k; b.textContent = p.name; b.setAttribute('aria-pressed', k === spot); return b; })); for (const k in PLACES) on('s-' + k, () => setSpot(k));
 $('name').addEventListener('input', e => { const v = e.target.value.trim().slice(0, 10); NAME[who] = v || BORN[who]; store.set('name-' + who, v); names(); });
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); $('name').addEventListener('blur', e => { e.target.value = NAME[who]; scrollTo(0, 0); }); $('name').addEventListener('focus', e => e.target.select());
-on('use', () => { mode === 'quick' ? show('foes') : mode === 'cup' ? cupScreen() : linkScreen(); });
-on('again', () => { document.activeElement?.blur(); if (mode === 'cup') return cupRun ? cupScreen() : pickFor('cup'); if (mode === 'net') { if (!link) return linkScreen(); again0 = true; $('again').disabled = true; $('again').textContent = 'Nunggu ' + FN; link.send({ t: 'again' }); return rematch(); } start(); });
+on('use', () => { mode === 'quick' ? show('foes') : mode === 'cup' ? tourScreen() : linkScreen(); });
+on('again', () => { document.activeElement?.blur(); if (mode === 'cup') return cupRun ? cupScreen() : tourScreen(); if (mode === 'net') { if (!link) return linkScreen(); again0 = true; $('again').disabled = true; $('again').textContent = 'Nunggu ' + FN; link.send({ t: 'again' }); return rematch(); } start(); });
 on('swap', () => mode === 'quick' ? show('foes') : pickFor(mode)); on('home', home);
 on('pause', () => pause(true)); on('resume', () => pause(false)); on('restart', () => { pause(false); start(); }); on('quit', () => { pause(false); home(); });
 for (const b of document.querySelectorAll('.snd')) b.addEventListener('click', () => { quiet = !quiet; store.set('quiet', quiet ? '1' : '0'); wake(); mute(quiet); sound(); });

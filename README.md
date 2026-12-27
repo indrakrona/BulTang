@@ -1,6 +1,6 @@
 # BulTang
 
-A 3D kampung badminton game for the phone browser. Play a quick match, enter the 17 Agustus tournament, or play a friend online with a 4-letter code.
+A 3D kampung badminton game for the phone browser. Play a quick match, climb the eight-level competition from the RT to the world, or play a friend online with a 4-letter code.
 
 ## Run it
 
@@ -20,9 +20,16 @@ There is no build step. Edit the files in `public/` and restart the server.
 | `public/game.js` | Scenes, controls, scoring, tournament, online flow |
 | `public/logic.js` | Shuttle flight, shots, opponents and difficulty |
 | `public/rig.js`, `kit.js`, `crowd.js` | Characters, court, audience |
+| `public/foes.js` | How each opponent looks. Their play styles are `FOES` in `logic.js` |
+| `public/places.js` | Gang, minimarket, pasar and Senayan, and the `SPONSOR` name and sign |
 | `public/sound.js` | Effects and the three songs, generated in the browser |
 | `public/online.js` | Online play. Uses the match server here, or claude.ai's live rooms when opened there |
 | `server/index.js` | Serves the game and passes messages between two players |
+
+## Change the competition or the sponsor
+
+- Levels, opponents, prizes and strength are the `TOUR` list in `public/logic.js`.
+- For the sponsor's official logo, put the file in `public/` (about 5 to 1, on a solid background) and set `SPONSOR.sign` in `public/places.js` to its name.
 
 ## The match server
 
