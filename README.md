@@ -56,7 +56,7 @@ What the CMS may change is defined in `public/content.js`; the server checks eve
 
 ## On deflave.com
 
-https://deflave.com/play/bultang shows this server's game in a frame, so every deploy here reaches Deflave by itself. The address is set in Deflave's CMS (Games, BulTang, "Game file"). `frame-ancestors` in `server/index.js` lists the websites that may do this; add a new one there if the game's address or Deflave's domain changes.
+https://deflave.com/play/bultang shows this server's game in a frame, so every deploy here reaches Deflave by itself. The frame is one small file on Deflave's hosting, `public_html/bultang/index.html` (repo `deflave`, `website/public/bultang/index.html`). `frame-ancestors` in `server/index.js` lists the websites that may do this; add a new one there if the game's address or Deflave's domain changes.
 
 ## Deploy to the VPS
 
