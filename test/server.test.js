@@ -14,6 +14,7 @@ function player(room, key, origin = `http://${host}`) {
 test('asks Deflave for an ad after a match, but never while a friend is waiting', async () => {
   const [html, js, kit] = await Promise.all(['', 'game.js', 'deflave-ads.js'].map(f => fetch(`http://${host}/${f}`).then(r => r.text())));
   assert.match(html, /<script src="deflave-ads\.js" data-auto="over">/); assert.match(js, /dataset\.online = mode === 'net'/); assert.match(kit, /d\.online !== '1'/);
+  assert.match((await fetch(`http://${host}/`)).headers.get('content-security-policy'), /connect-src [^;]*https:\/\/deflave\.com/); // where the ads come from
 });
 test('serves the game, compressed, with share tags', async () => {
   const r = await fetch(`http://${host}/`), html = await r.text(); assert.equal(r.status, 200); assert.match(html, /og:image" content="https:\/\/contoh\.id\/share\.jpg/);

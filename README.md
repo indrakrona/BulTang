@@ -60,7 +60,7 @@ https://deflave.com/play/bultang shows this server's game in a frame, so every d
 
 The game's own address is https://bultang.deflave.com, and the dashboard is https://bultang.deflave.com/admin. The first address, `bultang.31-97-67-61.sslip.io`, leads there (`OLD_DOMAIN` in the project settings).
 
-`public/deflave-ads.js` is a copy of the ad kit in the `deflave` repo (`website/public/js/deflave-ads.js`). It asks Deflave for an ad after a match, except in online play, and does nothing outside Deflave.
+`public/deflave-ads.js` is a copy of the ad kit in the `deflave` repo (`website/public/js/deflave-ads.js`). It shows Deflave's full-screen ads before the first match and after a match, except in online play, and does nothing on other addresses.
 
 ## Deploy to the VPS
 
