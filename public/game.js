@@ -103,7 +103,7 @@ function poster(win) {
   sheetT?.dispose(); sheetT = new T.CanvasTexture(c); sheetT.colorSpace = T.SRGBColorSpace; return sheetT;
 }
 function show(name) {
-  screen = name; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); /* home is always the alley */ view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
+  screen = name; document.body.dataset.online = mode === 'net' ? '1' : ''; document.body.dataset.screen = name; if (name === 'title') dress('gang'); else if (name === 'pick') dress(mode === 'cup' ? 'gang' : spot); /* home is always the alley */ view = { pick: 'pick', play: 'play', over: 'over' }[name] || 'title'; size();
   const V = (o, on) => { o.visible = on; };
   built[here].g.visible = view !== 'over'; scene.background = view === 'over' ? poster(S.score[0] > S.score[1]) : night; // results are a poster: rays and a big moon
   moon.forEach(m => { m.visible = view !== 'over' && !!MOON[view]; if (MOON[view]) m.position.set(...MOON[view]); }); V(net, name === 'play'); V(stands, name === 'pick'); V(podium, name === 'over'); V(cup, name === 'over'); V(conf, name === 'over' && S.score[0] > S.score[1]);

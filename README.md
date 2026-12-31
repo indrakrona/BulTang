@@ -58,6 +58,10 @@ What the CMS may change is defined in `public/content.js`; the server checks eve
 
 https://deflave.com/play/bultang shows this server's game in a frame, so every deploy here reaches Deflave by itself. The frame is one small file on Deflave's hosting, `public_html/bultang/index.html` (repo `deflave`, `website/public/bultang/index.html`). `frame-ancestors` in `server/index.js` lists the websites that may do this; add a new one there if the game's address or Deflave's domain changes.
 
+The game's own address is https://bultang.deflave.com, and the dashboard is https://bultang.deflave.com/admin. The first address, `bultang.31-97-67-61.sslip.io`, leads there (`OLD_DOMAIN` in the project settings).
+
+`public/deflave-ads.js` is a copy of the ad kit in the `deflave` repo (`website/public/js/deflave-ads.js`). It asks Deflave for an ad after a match, except in online play, and does nothing outside Deflave.
+
 ## Deploy to the VPS
 
 1. Push to `main`. GitHub tests the code and publishes `ghcr.io/indrakrona/bultang:main`.

@@ -11,6 +11,10 @@ function player(room, key, origin = `http://${host}`) {
   const ws = new WebSocket(`ws://${host}/ws`, { origin }), got = []; ws.on('message', m => got.push(JSON.parse(m))); ws.on('error', e => got.push({ t: 'error', e: e.message })); ws.on('close', c => got.push({ t: 'closed', c }));
   ws.on('open', () => ws.send(JSON.stringify({ t: 'join', room, key }))); return { ws, got, set: d => ws.send(JSON.stringify({ t: 'set', d })), last: t => got.filter(m => m.t === t).at(-1) };
 }
+test('asks Deflave for an ad after a match, but never while a friend is waiting', async () => {
+  const [html, js, kit] = await Promise.all(['', 'game.js', 'deflave-ads.js'].map(f => fetch(`http://${host}/${f}`).then(r => r.text())));
+  assert.match(html, /<script src="deflave-ads\.js" data-auto="over">/); assert.match(js, /dataset\.online = mode === 'net'/); assert.match(kit, /d\.online !== '1'/);
+});
 test('serves the game, compressed, with share tags', async () => {
   const r = await fetch(`http://${host}/`), html = await r.text(); assert.equal(r.status, 200); assert.match(html, /og:image" content="https:\/\/contoh\.id\/share\.jpg/);
   const js = await fetch(`http://${host}/three.module.min.js`, { headers: { 'accept-encoding': 'br' } }); assert.equal(js.headers.get('content-encoding'), 'br'); await js.arrayBuffer();

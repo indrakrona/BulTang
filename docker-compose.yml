@@ -1,6 +1,6 @@
 # BulTang on the Hostinger VPS (Docker Manager, behind the existing Traefik project).
 # The image is built by .github/workflows/build.yml on every push to main.
-# Set DOMAIN. Play counts and CMS content are kept in the `data` volume: do not delete it.
+# Set DOMAIN, and OLD_DOMAIN for an earlier address that should lead to it. Play counts and CMS content are kept in the `data` volume: do not delete it.
 services:
   web:
     image: ghcr.io/indrakrona/bultang:${IMAGE_TAG:-main}
@@ -26,6 +26,14 @@ services:
       traefik.http.routers.bultang.entrypoints: websecure
       traefik.http.routers.bultang.tls.certresolver: letsencrypt
       traefik.http.services.bultang.loadbalancer.server.port: "8080"
+      traefik.http.routers.bultang-old.rule: Host(`${OLD_DOMAIN:-old.invalid}`)
+      traefik.http.routers.bultang-old.entrypoints: websecure
+      traefik.http.routers.bultang-old.tls.certresolver: letsencrypt
+      traefik.http.routers.bultang-old.service: bultang
+      traefik.http.routers.bultang-old.middlewares: bultang-move
+      traefik.http.routers.bultang.service: bultang
+      traefik.http.middlewares.bultang-move.redirectregex.regex: ^https?://[^/]+/(.*)
+      traefik.http.middlewares.bultang-move.redirectregex.replacement: https://${DOMAIN}/$${1}
 
 volumes:
   data:
