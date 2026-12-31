@@ -54,6 +54,10 @@ Open `/admin`. The first time, the server log shows a one-time setup code (Docke
 
 What the CMS may change is defined in `public/content.js`; the server checks everything against it.
 
+## On deflave.com
+
+https://deflave.com/play/bultang shows this server's game in a frame, so every deploy here reaches Deflave by itself. The address is set in Deflave's CMS (Games, BulTang, "Game file"). `frame-ancestors` in `server/index.js` lists the websites that may do this; add a new one there if the game's address or Deflave's domain changes.
+
 ## Deploy to the VPS
 
 1. Push to `main`. GitHub tests the code and publishes `ghcr.io/indrakrona/bultang:main`.

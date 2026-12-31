@@ -17,6 +17,13 @@ test('serves the game, compressed, with share tags', async () => {
   assert.equal((await fetch(`http://${host}/../package.json`)).status, 404); assert.equal((await fetch(`http://${host}/`, { method: 'POST' })).status, 405);
   const again = await fetch(`http://${host}/game.js`, { headers: { 'if-none-match': (await fetch(`http://${host}/game.js`)).headers.get('etag') }, cache: 'no-store' }); assert.equal(again.status, 304);
 });
+test('only deflave.com may show the game inside its own page, and nobody the admin', async () => {
+  const s = createServer({ dir: undefined }), port = await new Promise(r => s.listen(0, () => r(s.address().port)));
+  try {
+    const game = (await fetch(`http://localhost:${port}/`)).headers.get('content-security-policy'), admin = (await fetch(`http://localhost:${port}/admin`)).headers;
+    assert.match(game, /frame-ancestors 'self' https:\/\/deflave\.com https:\/\/www\.deflave\.com;/); assert.equal(admin.get('x-frame-options'), 'DENY');
+  } finally { s.closeAllConnections?.(); s.close(); }
+});
 test('two players see each other, and only their own room', async () => {
   const a = player('bultang-aaaa'), b = player('bultang-aaaa'), c = player('bultang-bbbb'); await wait(120); a.set({ role: 'host' }); await wait(60);
   assert.deepEqual(b.last('st').d, { role: 'host' }); assert.equal(c.last('st'), undefined); assert.equal((await (await fetch(`http://${host}/health`)).json()).rooms, 2);
