@@ -1,8 +1,8 @@
-/* Deflave ad kit for games. Copy this file into a game and load it with a normal script tag:
+/* Deflave kit for games: ads, and play time for signed-in players. Copy this file into a game and load it with a normal script tag:
  *
  *   <script src="deflave-ads.js" data-auto="over"></script>
  *
- * It shows full-screen ads inside the game: one before the first match, and one after a match. It works
+ * It records play time on the player's Deflave profile, and shows full-screen ads inside the game: one before the first match, and one after a match. It works
  * wherever a game on a deflave.com address is opened, in a frame on the website or by itself, and does
  * nothing on other addresses. The CMS decides which ad runs and how often a player may see one.
  *
@@ -16,7 +16,8 @@
  *   await DeflaveAds.board('id')  { image, alt, seen() } for a sign in the game world, or null */
 (() => {
   const SITE = 'https://deflave.com', KEY = 'deflave-ad-from', name = /^([a-z0-9-]+)\.deflave\.com$/.exec(location.hostname)?.[1], me = document.currentScript;
-  const lang = /^lang-(en|id)$/.exec(window.name)?.[1] || (document.documentElement.lang === 'en' ? 'en' : 'id');   // the website names its frame after its language
+  const at = new URL(location.href), lang = at.searchParams.get('lang') === 'en' ? 'en' : 'id';   // the English website opens games with ?lang=en
+  if (at.searchParams.has('lang')) { at.searchParams.delete('lang'); try { history.replaceState(null, '', at); } catch { /* keep the longer address */ } }
   let open = false, turn = 0;
   const resting = () => { try { return Date.now() < +localStorage.getItem(KEY); } catch { return false; } };
   const rest = m => { try { localStorage.setItem(KEY, Date.now() + m * 60000); } catch { /* private mode */ } };
@@ -45,6 +46,16 @@
     go.onclick = () => { box.remove(); open = false; window.focus(); kit.onResume?.(); };
   }
 
+  // Only says "still playing". The website does the counting, and answers guests with nothing to do.
+  async function track() {
+    const send = path => fetch(SITE + path, {method: 'POST', credentials: 'include', headers: {Accept: 'application/json'}, keepalive: true});
+    try {
+      const r = await send(`/beat/${name}/start`), {play, every} = r.ok ? await r.json() : {}; if (!play) return;
+      const beat = () => send('/beat/' + play).catch(() => {});
+      setInterval(() => document.hidden || beat(), every * 1000); document.addEventListener('visibilitychange', beat);
+    } catch { /* the game itself keeps working without this */ }
+  }
+
   const kit = window.DeflaveAds = {
     onResume: null, pause: () => show('break'), play: () => { turn++; },
     async board(l = lang) {
@@ -54,6 +65,6 @@
   };
   const screen = me?.dataset.auto; let timer;
   const watch = () => { const d = document.body.dataset; clearTimeout(timer); if (d.screen === 'play') kit.play(); else if (screen && d.screen === screen && d.online !== '1') timer = setTimeout(kit.pause, 2500); };   // first the result, then the ad
-  const begin = () => { if (screen) new MutationObserver(watch).observe(document.body, {attributes: true, attributeFilter: ['data-screen']}); show('start'); };
+  const begin = () => { if (screen) new MutationObserver(watch).observe(document.body, {attributes: true, attributeFilter: ['data-screen']}); if (name) { show('start'); track(); } };
   document.body ? begin() : addEventListener('DOMContentLoaded', begin);
 })();
