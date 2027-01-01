@@ -56,8 +56,8 @@
     } catch { /* the game itself keeps working without this */ }
   }
 
-  // The bar with the way back to Deflave. One copy for all games, kept by the website. Not needed inside a page of the website itself.
-  function frame() { if (window.top !== window) return; const s = document.createElement('script'); s.async = true; s.src = SITE + '/frame.js'; s.dataset.game = name; s.dataset.lang = lang; document.head.append(s); }
+  // The bar with the way back to Deflave, and the measuring for the CMS. One copy for all games, kept by the website.
+  function frame() { const s = document.createElement('script'); s.async = true; s.src = SITE + '/frame.js'; s.dataset.game = name; s.dataset.lang = lang; document.head.append(s); }
 
   const kit = window.DeflaveAds = {
     onResume: null, pause: () => show('break'), play: () => { turn++; },
