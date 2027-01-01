@@ -49,7 +49,7 @@ export function createServer({ dir = fileURLToPath(new URL('../public', import.m
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     const f = files.get(path); if (!f) { res.statusCode = 404; return res.end('Tidak ketemu'); }
     res.setHeader('ETag', f.tag); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', f.type); res.setHeader('Vary', 'Accept-Encoding');
-    if (path === '/' || path === '/index.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://deflave.com; connect-src 'self' ws: wss: https://deflave.com; frame-ancestors 'self' https://deflave.com https://www.deflave.com; base-uri 'none'; form-action 'none'");
+    if (path === '/' || path === '/index.html') res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' https://deflave.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://deflave.com; connect-src 'self' ws: wss: https://deflave.com; frame-ancestors 'self' https://deflave.com https://www.deflave.com; base-uri 'none'; form-action 'none'");
     if (req.headers['if-none-match'] === f.tag) { res.statusCode = 304; return res.end(); }
     const want = String(req.headers['accept-encoding'] || ''), enc = f.br && /\bbr\b/.test(want) ? 'br' : f.gz && /\bgzip\b/.test(want) ? 'gzip' : '', body = enc === 'br' ? f.br : enc ? f.gz : f.body;
     if (enc) res.setHeader('Content-Encoding', enc); res.setHeader('Content-Length', body.length); res.end(req.method === 'HEAD' ? undefined : body);

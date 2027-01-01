@@ -1,4 +1,4 @@
-/* Deflave kit for games: ads, and play time for signed-in players. Copy this file into a game and load it with a normal script tag:
+/* Deflave kit for games: ads, play time for signed-in players, and the Deflave frame (see deflave-frame.js). Copy this file into a game and load it with a normal script tag:
  *
  *   <script src="deflave-ads.js" data-auto="over"></script>
  *
@@ -56,6 +56,9 @@
     } catch { /* the game itself keeps working without this */ }
   }
 
+  // The bar with the way back to Deflave. One copy for all games, kept by the website. Not needed inside a page of the website itself.
+  function frame() { if (window.top !== window) return; const s = document.createElement('script'); s.async = true; s.src = SITE + '/frame.js'; s.dataset.game = name; s.dataset.lang = lang; document.head.append(s); }
+
   const kit = window.DeflaveAds = {
     onResume: null, pause: () => show('break'), play: () => { turn++; },
     async board(l = lang) {
@@ -65,6 +68,6 @@
   };
   const screen = me?.dataset.auto; let timer;
   const watch = () => { const d = document.body.dataset; clearTimeout(timer); if (d.screen === 'play') kit.play(); else if (screen && d.screen === screen && d.online !== '1') timer = setTimeout(kit.pause, 2500); };   // first the result, then the ad
-  const begin = () => { if (screen) new MutationObserver(watch).observe(document.body, {attributes: true, attributeFilter: ['data-screen']}); if (name) { show('start'); track(); } };
+  const begin = () => { if (screen) new MutationObserver(watch).observe(document.body, {attributes: true, attributeFilter: ['data-screen']}); if (name) { show('start'); track(); frame(); } };
   document.body ? begin() : addEventListener('DOMContentLoaded', begin);
 })();
