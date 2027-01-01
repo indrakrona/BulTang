@@ -7,6 +7,7 @@ import { audience } from './crowd.js';
 import { PLACES, SPONSOR } from './places.js';
 import { tidy, apply } from './content.js';
 import { stats } from './stats.js';
+import { matchBoard, matchPoints } from './scores.js';
 import { play, wake, mute, rest, music, SONGS } from './sound.js';
 import { Link, reachable, clean, own } from './online.js';
 
@@ -151,7 +152,9 @@ const me = { x: 0, z: 3.2 }, foe = { x: 0, z: -3.2 };
 let f = null, ft = 0, mine = null, his = null, shot = null, coach = 0, kid = null, slow = 1, slowTo = 1, slowFor = 0, msgT = 0, tipT = 0, after = null, dead = null, tr = null, close = 0, hops = 0, verdict = null, held0 = 0;
 const learned = () => coach >= 3;
 
+const table = matchBoard($('over').querySelector('.foot')); let hard = 0; // no points for matches with a friend
 function start(keep) {
+  mode === 'net' ? table.hide() : table.start(); hard = mode === 'cup' ? Math.max(0, TOUR[cupRun.t].rounds[cupRun.r][5] - Math.min(cupRun.fails || 0, 4) * .07) : ['santai', 'sedang', 'jago'].indexOf(level);
   if (!keep) { Object.assign(S, { score: [0, 0], server: 0, best: 0, points: 0, sinceKid: 0, gaya: 0, tricks: 0, to: CMS.points }); if (mode === 'cup') { const [k, , , to, at, s] = TOUR[cupRun.t].rounds[cupRun.r]; setFoe(k, null, Math.max(0, s - Math.min(cupRun.fails || 0, 4) * .07)); S.to = to; dress(at); } else if (mode === 'quick') { setFoe(FOES[fk] ? fk : 'rt'); dress(spot); } }
   stats.start({ mode, place: here, foe: mode === 'net' ? undefined : fk, level: mode === 'quick' ? level : undefined, tier: mode === 'cup' ? cupRun.t : undefined, final: mode === 'cup' && cupRun.r === TOUR[cupRun.t].rounds.length - 1, who, guest: mode === 'net' && !link?.host });
   coach = mode === 'net' || store.get('knows') === '1' ? 3 : 0; kid = null; verdict = null; show('play'); $('n-me').textContent = NAME[who]; $('n-rt').textContent = FN; paint();
@@ -260,6 +263,7 @@ function finish() {
   }
   $('r-name').textContent = `${NAME[who]} lawan ${FN}`; $('r-score').textContent = `${S.score[0]} - ${S.score[1]}`; $('r-best').textContent = `${info}. Reli terpanjang ${S.best}, jurus ${S.tricks}`; $('again').textContent = next; $('again').disabled = false; $('swap').textContent = mode === 'quick' ? 'Ganti lawan' : 'Ganti pemain'; $('swap').hidden = mode === 'net'; again0 = again1 = false;
   crowd.cheer(3); if (w) play.clap(); $('live').textContent = `${w ? 'Kamu menang' : FN + ' menang'} ${S.score[0]} lawan ${S.score[1]}`; w ? play.champ() : play.lose();
+  if (mode !== 'net') table.finish(matchPoints({ win: w, share: S.score[0] / S.to, lost: S.score[1] / S.to, rally: S.best, tricks: S.tricks, foe: (FOES[fk].stars - 1) / 4, level: hard }));
 }
 
 /* ---------- a friend online. Each phone decides the shots that land on its own side; the host keeps the score ---------- */
@@ -338,7 +342,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mod
 const on = (id, fn) => $(id).addEventListener('click', () => { canFocus = true; wake(); play.tap(); fn(); });
 const home = () => { quitMatch(); hang(); mode = 'quick'; setFoe(FOES[fk] ? fk : 'rt'); show('title'); };
 const pickFor = m => { mode = m; $('lvl').hidden = m !== 'quick'; $('spots').hidden = m === 'cup'; $('use').textContent = m === 'quick' ? 'Pilih lawan' : m === 'cup' ? 'Lihat kejuaraan' : 'Lanjut'; show('pick'); };
-on('go', () => pickFor('quick')); on('cupin', () => cupRun || top ? (mode = 'cup', tourScreen()) : pickFor('cup')); on('netin', () => pickFor('net')); on('how', () => show('how')); on('howok', () => show('title')); on('p-raka', () => choose('raka')); on('p-sari', () => choose('sari')); on('back', home);
+on('go', () => pickFor('quick')); on('cupin', () => cupRun || top ? (mode = 'cup', tourScreen()) : pickFor('cup')); on('netin', () => pickFor('net')); on('how', () => show('how')); on('scores', () => table.show()); on('howok', () => show('title')); on('p-raka', () => choose('raka')); on('p-sari', () => choose('sari')); on('back', home);
 on('foeback', () => show('pick')); on('cupback', () => tourScreen()); on('tourback', home); on('cupgo', () => { document.activeElement?.blur(); start(); }); on('cupnew', () => { cupRun = { t: cupRun.t, r: 0, lives: 2, fails: 0 }; cupScreen(); });
 $('foelist').replaceChildren(...RIVALS.map(k => { const o = FOES[k]; const b = document.createElement('button'), im = new Image(), s = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'); b.id = 'f-' + k; b.style.background = o.bg; im.src = `foe-${k}.webp`; im.alt = ''; im.loading = 'lazy'; n.textContent = o.name; i.setAttribute('aria-label', `Kekuatan ${o.stars} dari 5`); for (let q = 0; q < 5; q++) { const u = document.createElement('u'); if (q < o.stars) u.className = 'on'; i.append(u); } s.append(n, o.line, i); b.append(im, s); return b; }));
 for (const k of RIVALS) on('f-' + k, () => { document.activeElement?.blur(); fk = k; start(); });

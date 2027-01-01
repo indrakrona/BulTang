@@ -49,6 +49,11 @@ button:disabled{background:#d8cdb4;color:#4a5365;box-shadow:0 2px 0 var(--malam)
 @media (max-height:700px){#l-hint{display:none}}
 @media (max-height:560px){.main{min-height:54px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* score table */
+.sc-strip{display:flex;justify-content:space-between;align-items:center;gap:4px 14px;flex-wrap:wrap;text-align:start;pointer-events:auto;background:var(--kunyit);font-family:var(--isi);font-weight:800}.sc-strip b{font:400 22px/1.1 var(--judul)}.sc-strip span{font-size:15px;line-height:1.25;text-decoration:underline;text-underline-offset:3px}
+.sc-sheet{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(20px + var(--t)) 20px calc(22px + var(--b));background:linear-gradient(rgba(16,36,62,.7),rgba(16,36,62,.7)),var(--malam) url(pola-jaring.webp) center top/220px;user-select:none}.sc-sheet>*{width:min(100%,430px);margin:0}.sc-sheet h2{font:400 38px/1.1 var(--judul)}.sc-sheet .main{margin-top:auto;flex:none}.sc-how{font-size:15px;line-height:1.4}
+.sc-box{background:var(--santan);color:var(--malam);border:var(--garis);border-radius:14px;box-shadow:var(--jatuh);flex:none;max-height:62%;padding:12px 14px;overflow-y:auto;font-weight:700}.sc-box p{margin:0;text-align:center;font-size:15px;padding:4px}.sc-box .rank{list-style:none;margin:0;padding:0}.sc-box .rank li{display:flex;gap:10px;padding:6px 10px;border-radius:8px}.sc-box .rank i{font-style:normal;width:2em;opacity:.7}.sc-box .rank b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-box .rank .me{background:var(--kunyit)}
+.sc-box form{display:flex;gap:10px;align-items:flex-end}.sc-box label{flex:1;font-size:15px}.sc-box input{display:block;width:100%;height:48px;margin-top:4px;border:2px solid currentColor;border-radius:10px;background:#fff;color:inherit;font:700 18px/1 var(--isi);padding:0 12px;-webkit-user-select:text;user-select:text}.sc-box form button{min-height:48px;font-size:16px;background:var(--cabe);color:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
@@ -62,7 +67,7 @@ button:disabled{background:#d8cdb4;color:#4a5365;box-shadow:0 2px 0 var(--malam)
 <p id="notice" class="kain" hidden><img src="si-kok.svg" alt=""><span></span></p>
 <div class="foot" style="gap:13px"><button class="main" id="go">Main</button>
 <button id="cupin" class="sun">Kejuaraan</button><button id="netin">Main bareng teman</button>
-<div class="row"><button id="how" class="dark">Cara main</button><button class="ico dark mus" aria-label="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5L20 3V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="cut" d="M3 3L21 21"/></svg></button><button class="ico dark snd" aria-label="Efek suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z"/><path class="wave" d="M17 9C18.5 11 18.5 13 17 15"/></svg></button></div></div>
+<div class="row"><button id="how" class="dark">Cara main</button><button id="scores" class="dark">Papan skor</button><button class="ico dark mus" aria-label="Musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5L20 3V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="cut" d="M3 3L21 21"/></svg></button><button class="ico dark snd" aria-label="Efek suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z"/><path class="wave" d="M17 9C18.5 11 18.5 13 17 15"/></svg></button></div></div>
 </main>
 
 <style>

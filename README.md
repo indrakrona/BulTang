@@ -70,3 +70,5 @@ The game's own address is https://bultang.deflave.com, and the dashboard is http
 4. To ship a new version, push, wait for the build, then update the project.
 
 The server must be able to pull the image, so either the package is public or the VPS is signed in to ghcr.io.
+
+`public/scores.js` is Deflave's daily score table, copied from the `deflave` repo (`website/games/shared/scores.js`; `website/games/copy.sh` copies it here). The server side and the limits are on deflave.com, and lines can be hidden in the CMS under Community > Score tables. Matches against a friend earn no points.
